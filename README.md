@@ -16,12 +16,25 @@ Every level has two modes:
 
 Units are metric by default, with a US toggle.
 
+## Open design board
+
+Pick "Open design board" from the level list for a free-form process simulator. Place feeds, pumps, compressors, valves, heaters, heat exchangers, stirred tank and tubular reactors, flash drums, distillation columns and a thermal oxidiser, then wire them together. The board solves the steady-state mass and energy balance, including recycles, as you build.
+
+- **Chemistry:** 16 chemicals (water, hydrogen, nitrogen, oxygen, methane, CO2, methanol, ethanol, acetic acid, ethyl acetate, propylene oxide, propylene glycol, dipropylene glycol, benzene, toluene, biphenyl) with Antoine vapour pressures, heats of formation and heat capacities. Five reactions with real kinetics: propylene oxide hydration and its over-reaction to DPG, esterification, toluene hydrodealkylation and biphenyl formation.
+- **Units:** isothermal or adiabatic reactors (including multiple steady states), Rachford–Rice flash, Fenske–Underwood–Gilliland shortcut distillation, multi-stage compressors with intercooling, and heat exchangers checked slice by slice for temperature crosses.
+- **Economics:** installed capital (Towler and Sinnott correlations, escalated), raw materials, utilities, waste treatment, cash flow and 10-year NPV.
+- **Safety review:** relief valves, runaway potential if cooling fails, boiling in liquid reactors, pump cavitation, liquid in compressors, flammable mixtures, toxic vents, hot hydrogen and recycle build-up.
+- **Missions:** glycol solution, pure propylene glycol, and benzene from toluene. Each has a reference design and is scored on safety, economics and yield.
+
+Thermodynamics are ideal (Raoult and Henry's laws), so the board warns when a real mixture would form an azeotrope.
+
 ## How it works
 
 - `src/core.js` holds the shared physics and cost helpers: pump curves, valve Kv, relief capacity, PI control, scoring, and cost correlations (Towler and Sinnott 2010, escalated to 2025 with CEPCI about 812).
 - `src/engine.js` and `src/l1-def.js` define Level 1. `src/l2.js`, `src/l3.js` and `src/l4.js` define Levels 2 to 4, each with its own simulation, equipment and debrief.
 - `src/ui-kit.js` and `src/ui.js` hold the P&ID editor and game interface. `src/index.html` is the page template.
+- `src/chem.js` (chemicals and reactions), `src/flow.js` (unit operations, solver, costing and safety), `src/missions.js` and `src/board.js` make up the design board.
 - `python3 build.py` combines them into `index.html`, a single self-contained page.
-- `node tests/engine-scenarios.js` and `node tests/l2-scenarios.js` (and l3, l4) run good and bad designs through each level and print their scores.
+- `node tests/engine-scenarios.js` and `node tests/l2-scenarios.js` (and l3, l4) run good and bad designs through each level and print their scores. `node tests/missions.js` solves and scores the design board reference designs.
 
 Open `index.html` in a browser to play.

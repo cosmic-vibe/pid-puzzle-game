@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Process puzzles</title>
-<meta name="claude:search" content="A chemical engineering puzzle game with progressively harder levels. The player draws a P&ID with ISA symbols, sizes pumps, valves, controllers, heat exchangers, trips and relief valves, then runs a live process simulation. Designs are scored on cost, performance and safety, with a debrief. Like a process design simulator or engineering sandbox game.">
+<meta name="claude:search" content="A chemical engineering puzzle game with progressively harder levels. The player draws a P&ID with ISA symbols, sizes pumps, valves, controllers, heat exchangers, trips and relief valves, then runs a live process simulation. Designs are scored on cost, performance and safety, with a debrief. Includes an open design board: a steady-state flowsheet simulator with real chemicals, reactions, recycle, distillation, costing and safety review, plus missions such as propylene glycol and benzene from toluene. Like a process design simulator or engineering sandbox game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#eef1f4,#0c0f13);--paper:light-dark(#ffffff,#131820);--ink:light-dark(#14171c,#e6e9ee);--mute:light-dark(#5b6470,#98a2ae);
 --line:light-dark(#14171c,#d9dee5);--grid:light-dark(#e7ebef,#1b222c);--band:light-dark(#0b4f8a,#0d3a63);--water:light-dark(#2a7de1,#4c9bf5);
---waterf:light-dark(#cfe3fb,#173a63);--oil:light-dark(#6b4a1f,#d9a35b);--oilf:light-dark(#e6d6bd,#4a3517);--red:light-dark(#c8161d,#ff5a5f);--ok:light-dark(#127a46,#3fcf8a);--warn:light-dark(#b85c00,#ffb357);--sel:light-dark(#e0edfb,#1b3350);--edge:light-dark(#cfd5dc,#2a323d)}
+--waterf:light-dark(#cfe3fb,#173a63);--oil:light-dark(#6b4a1f,#d9a35b);--oilf:light-dark(#e6d6bd,#4a3517);--red:light-dark(#c8161d,#ff5a5f);--ok:light-dark(#127a46,#3fcf8a);--warn:light-dark(#b85c00,#ffb357);--sel:light-dark(#e0edfb,#1b3350);--edge:light-dark(#cfd5dc,#2a323d);--gas:light-dark(#b0570f,#f0a35e);--mix:light-dark(#7b4bc4,#b48cf0);}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--edge);background:var(--paper);border-radius:8px;padding:8px 14px;min-height:40px}
@@ -121,6 +122,31 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .lvsel{width:auto;max-width:100%;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.5)}
 .lvsel option{color:#14171c;background:#fff}
 .brief dl{display:grid;grid-template-columns:140px 1fr;gap:4px 12px;margin:10px 0;font-size:14.5px}
+.bwrap{display:grid;grid-template-columns:170px minmax(0,1fr) 330px;gap:12px;padding:12px;max-width:1700px;margin:0 auto}
+@media(max-width:1100px){.bwrap{grid-template-columns:minmax(0,1fr)}}
+#bcv{width:100%;height:auto;display:block;background:var(--paper);touch-action:none;user-select:none}
+#bcv.full{width:1400px;max-width:none}
+.bcan{overflow:auto;border-radius:10px;border:1px solid var(--edge);max-height:80vh;background:var(--paper)}
+#bcv .tag{font-size:15px}#bcv .small{font-size:13px}#bcv .plbl{font-size:12.5px}
+#bItems{display:grid;grid-template-columns:1fr;gap:6px}
+#bItems button{margin:0;padding:4px 8px;min-height:44px;font-size:14px;gap:8px}
+@media(max-width:1100px){#bItems{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.btool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.lblchk{display:flex;align-items:center;gap:6px;font-size:14px}.lblchk input{width:auto;min-height:0}
+.bstat{font-size:14px;margin-top:4px}
+.bu{cursor:grab}.bu.sel .sym{stroke:var(--water);stroke-width:3}
+.blk{cursor:pointer}
+.bres{max-width:1676px;margin:0 12px 24px}
+@media(min-width:1700px){.bres{margin:0 auto 24px}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button[aria-selected=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.tscroll{overflow-x:auto}
+.stab td,.stab th{white-space:nowrap;font-size:13px}
+.lnk{min-height:0;padding:2px 8px;border-radius:10px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.bh{font-size:14px;margin:14px 0 4px}
+table.comp td{padding:3px 4px}table.comp input{min-height:34px;padding:4px 6px}
+table.comp .x{min-height:30px;padding:0 8px}
 </style>
 </head>
 <body>
@@ -161,6 +187,26 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   <div class="card"><h2>Trends</h2><canvas id="trend"></canvas></div>
   <div class="card"><h2>Event log</h2><ul class="log" id="log"><li class="muted">Events appear here during the run.</li></ul></div>
 </div>
+
+
+<section id="board" hidden>
+  <div class="bwrap">
+    <aside class="card pal"><h2>Equipment</h2><div class="items" id="bItems"></div><div class="hints" id="bHints"></div></aside>
+    <section>
+      <div class="btool">
+        <label class="vh" for="bMis">Mission</label><select id="bMis" style="width:auto;max-width:100%"></select>
+        <button id="bBrief">Brief</button><button id="bBook">Chemical handbook</button><button id="bRef">Load reference</button><button id="bClear">Clear</button><button class="primary" id="bScore">Submit for scoring</button>
+        <label class="lblchk"><input type="checkbox" id="bLbl"> Stream labels</label><button id="bZoom">Zoom to 100 %</button>
+      </div>
+      <div class="bcan"><svg id="bcv" viewBox="0 0 1400 800" role="img" aria-label="Process flow diagram drawing area"></svg></div>
+      <div class="tip" id="bTip">Click equipment in the palette to place it. Drag to move. Click an outlet (filled dot), then an inlet (open dot), to join them. Delete removes the selection.</div>
+      <div class="bstat" id="bStat" aria-live="polite"></div>
+    </section>
+    <aside class="card insp" id="bInsp"></aside>
+  </div>
+  <div class="card bres"><div class="tabs" id="bTabs" role="tablist"><button data-tab="streams" role="tab">Streams</button><button data-tab="money" role="tab">Economics</button><button data-tab="safety" role="tab">Safety review</button><button data-tab="goal" role="tab">Mission</button></div><div id="bTab"></div></div>
+</section>
+<dialog id="bDlg"><div class="dlg" id="bDlgBody"></div></dialog>
 
 <dialog id="briefDlg"><div class="dlg brief">
   <h2 id="briefTitle">Client brief</h2>
@@ -713,7 +759,7 @@ const L1UI = {
     return `<path d="M30 400V470H170V400" class="sym" style="fill:none"/><rect x="32" y="415" width="136" height="53" fill="var(--waterf)"/><path d="M32 415H168" stroke="var(--water)" stroke-width="2"/>
     <text class="tag" x="40" y="495">S-100 Supply sump</text><text class="small" x="40" y="511">Water, 20 °C, at grade</text>
     <rect x="770" y="140" width="160" height="320" class="sym"/><path d="M770 140L850 120L930 140" class="sym" style="fill:var(--paper)"/>
-    <rect x="772" y="${ly}" width="156" height="${459 - ly}" fill="var(--waterf)"/><path d="M772 ${ly}H928" stroke="var(--water)" stroke-width="2"/>
+    <rect x="772" y="${ly}" width="156" height="${Math.max(0, 459 - ly)}" fill="var(--waterf)"/><path d="M772 ${ly}H928" stroke="var(--water)" stroke-width="2"/>
     <path d="M928 ${spY}H940" stroke="var(--mute)"/><text class="small" x="944" y="${spY + 4}">SP</text>
     <path d="M930 ${ofY}H962V540" class="pl" marker-end="url(#ar)"/><text class="small" x="936" y="${ofY - 6}">Overflow</text><text class="small" x="924" y="555">To drain</text>
     <path d="M850 120V96H866V104" class="pl"/><text class="small" x="872" y="106">Vent</text>
@@ -1026,10 +1072,10 @@ const LV = {
   fixedArt(live) {
     const L = live ? live.L : 3.0, ly = 460 - Math.min(L, 3.6) / 3.6 * 320, spY = 460 - 3.0 / 3.6 * 320, ofY = 460 - 3.5 / 3.6 * 320;
     const sl = live && live.drop ? 440 : 415;
-    return `<path d="M30 400V470H170V400" class="sym" style="fill:none"/><rect x="32" y="${sl}" width="136" height="${468 - sl}" fill="var(--waterf)"/><path d="M32 ${sl}H168" stroke="var(--water)" stroke-width="2"/>
+    return `<path d="M30 400V470H170V400" class="sym" style="fill:none"/><rect x="32" y="${sl}" width="136" height="${Math.max(0, 468 - sl)}" fill="var(--waterf)"/><path d="M32 ${sl}H168" stroke="var(--water)" stroke-width="2"/>
     <text class="tag" x="40" y="495">S-100 Supply sump</text><text class="small" x="40" y="511">Level can fall ${U.L(2.0)}</text>
     <rect x="770" y="140" width="160" height="320" class="sym"/><path d="M770 140L850 120L930 140" class="sym" style="fill:var(--paper)"/>
-    <rect x="772" y="${ly}" width="156" height="${459 - ly}" fill="var(--waterf)"/><path d="M772 ${ly}H928" stroke="var(--water)" stroke-width="2"/>
+    <rect x="772" y="${ly}" width="156" height="${Math.max(0, 459 - ly)}" fill="var(--waterf)"/><path d="M772 ${ly}H928" stroke="var(--water)" stroke-width="2"/>
     <path d="M928 ${spY}H940" stroke="var(--mute)"/><text class="small" x="944" y="${spY + 4}">SP</text>
     <path d="M930 ${ofY}H962V540" class="pl" marker-end="url(#ar)"/><text class="small" x="936" y="${ofY - 6}">Overflow</text><text class="small" x="924" y="555">To drain</text>
     <path d="M850 120V96H866V104" class="pl"/><text class="small" x="872" y="106">Vent</text>
@@ -1273,10 +1319,10 @@ const LV = {
   fixedArt(live) {
     const L = live ? live.L : START(mode), top = 120, bot = 460, H = 5.0, ly = bot - Math.min(L, H) / H * (bot - top), ofY = bot - OVER / H * (bot - top), mY = bot - 4.75 / H * (bot - top);
     const tv = live ? live.tv : TANKER, tl = 470 - 70 * tv / TANKER;
-    return `<rect x="30" y="390" width="170" height="80" rx="38" class="sym"/><rect x="40" y="${tl}" width="150" height="${468 - tl}" rx="10" fill="var(--oilf)"/><circle cx="60" cy="490" r="14" class="sym"/><circle cx="170" cy="490" r="14" class="sym"/>
+    return `<rect x="30" y="390" width="170" height="80" rx="38" class="sym"/><rect x="40" y="${tl}" width="150" height="${Math.max(0, 468 - tl)}" rx="10" fill="var(--oilf)"/><circle cx="60" cy="490" r="14" class="sym"/><circle cx="170" cy="490" r="14" class="sym"/>
     <text class="tag" x="40" y="525">TK-200 Road tanker</text><text class="small" x="40" y="541">${live ? U.V(tv) + ' left' : 'Heavy fuel oil, ' + U.V(TANKER)}</text>
     <rect x="750" y="${top}" width="200" height="${bot - top}" class="sym"/>
-    <rect x="752" y="${ly}" width="196" height="${bot - 1 - ly}" fill="var(--oilf)"/><path d="M752 ${ly}H948" stroke="var(--oil)" stroke-width="2"/>
+    <rect x="752" y="${ly}" width="196" height="${Math.max(0, bot - 1 - ly)}" fill="var(--oilf)"/><path d="M752 ${ly}H948" stroke="var(--oil)" stroke-width="2"/>
     <path d="M752 ${mY}H948" stroke="var(--mute)" stroke-dasharray="4 3"/><text class="small" x="880" y="${mY + 12}">max fill</text>
     <path d="M950 ${ofY}H975V540" class="pl" marker-end="url(#ar)"/><text class="small" x="958" y="${ofY - 10}">Overflow</text><text class="small" x="940" y="555">To bund</text>
     <text class="tag" x="770" y="250">T-201</text><text class="small" x="770" y="266">Fuel oil storage</text>
@@ -1574,6 +1620,1267 @@ const LV = {
 LEVELS.push(LV);
 })();
 
+const SBX = (() => {
+// ===== Chemical library: species, thermodynamics, reactions (no DOM) =====
+// Ideal-solution thermodynamics: Raoult's law with Antoine vapour pressures, Henry's law for
+// permanent gases. Enthalpies are referenced to the elements at 25 °C, so heats of reaction
+// come out of the energy balance automatically.
+const RG = 8.314, T0 = 298.15;
+
+// ant: Antoine [A, B, C, upper limit °C] with log10(P mmHg) = A − B/(C + t °C)
+// henry: pseudo vapour pressure for permanent gases, bar
+// rho kg/m³ liquid; cpl J/mol·K liquid; cpg [a, b] ideal gas Cp = a + bT J/mol·K
+// hf: ideal-gas heat of formation kJ/mol at 25 °C; hv: heat of vaporisation at 25 °C kJ/mol
+// price $/kg (approximate US contract level, 2026); lhv MJ/kg
+// lfl/ufl vol %; fp flash point °C; tox: 0 none, 1 harmful, 2 toxic, 3 carcinogen / highly toxic
+const SPECIES = [
+  { id: 'H2O', name: 'Water', f: 'H₂O', cho: [0, 2, 1], mw: 18.015, ant: [[8.07131, 1730.63, 233.426, 100], [8.14019, 1810.94, 244.485, 400]], rho: 997, cpl: 75.3, cpg: [30.0, 0.0107], hf: -241.8, hv: 44.0, price: 0.0005, lhv: 0, tox: 0 },
+  { id: 'H2', name: 'Hydrogen', f: 'H₂', cho: [0, 2, 0], mw: 2.016, henry: 5000, rho: 71, cpl: 28.8, cpg: [28.0, 0.0021], hf: 0, hv: 0.9, price: 1.5, lhv: 120, lfl: 4, ufl: 75, tox: 0 },
+  { id: 'N2', name: 'Nitrogen', f: 'N₂', cho: [0, 0, 0], mw: 28.013, henry: 4000, rho: 808, cpl: 29.1, cpg: [27.0, 0.0060], hf: 0, hv: 5.6, price: 0.10, lhv: 0, tox: 0, inert: 1 },
+  { id: 'O2', name: 'Oxygen', f: 'O₂', cho: [0, 0, 2], mw: 31.999, henry: 3000, rho: 1141, cpl: 29.4, cpg: [27.5, 0.0080], hf: 0, hv: 6.8, price: 0.10, lhv: 0, tox: 0, ox: 1 },
+  { id: 'CH4', name: 'Methane', f: 'CH₄', cho: [1, 4, 0], mw: 16.043, henry: 700, rho: 423, cpl: 55, cpg: [16.0, 0.065], hf: -74.6, hv: 8.2, price: 0.19, lhv: 50.0, lfl: 5.0, ufl: 15, tox: 0 },
+  { id: 'CO2', name: 'Carbon dioxide', f: 'CO₂', cho: [1, 0, 2], mw: 44.01, henry: 300, rho: 1101, cpl: 85, cpg: [28.0, 0.030], hf: -393.5, hv: 16.0, price: 0, lhv: 0, tox: 1 },
+  { id: 'MeOH', name: 'Methanol', f: 'CH₃OH', cho: [1, 4, 1], mw: 32.042, ant: [[8.08097, 1582.271, 239.726, 400]], rho: 787, cpl: 81.1, cpg: [20.0, 0.070], hf: -201.0, hv: 37.4, price: 0.40, lhv: 19.9, lfl: 6.0, ufl: 36, fp: 11, tox: 2 },
+  { id: 'EtOH', name: 'Ethanol', f: 'C₂H₅OH', cho: [2, 6, 1], mw: 46.069, ant: [[8.20417, 1642.89, 230.3, 400]], rho: 785, cpl: 112.3, cpg: [15.0, 0.160], hf: -234.8, hv: 42.3, price: 0.70, lhv: 26.8, lfl: 3.3, ufl: 19, fp: 13, tox: 0 },
+  { id: 'AcOH', name: 'Acetic acid', f: 'CH₃COOH', cho: [2, 4, 2], mw: 60.052, ant: [[7.38782, 1533.313, 222.309, 400]], rho: 1045, cpl: 123.1, cpg: [20.0, 0.150], hf: -432.8, hv: 51.7, price: 0.55, lhv: 13.1, lfl: 4.0, ufl: 16, fp: 39, tox: 1 },
+  { id: 'EtOAc', name: 'Ethyl acetate', f: 'CH₃COOC₂H₅', cho: [4, 8, 2], mw: 88.106, ant: [[7.10179, 1244.95, 217.88, 400]], rho: 897, cpl: 170, cpg: [20.0, 0.300], hf: -443.6, hv: 35.7, price: 1.10, lhv: 23.4, lfl: 2.0, ufl: 11.5, fp: -4, tox: 0 },
+  { id: 'PO', name: 'Propylene oxide', f: 'C₃H₆O', cho: [3, 6, 1], mw: 58.08, ant: [[6.96997, 1065.27, 226.283, 400]], rho: 826, cpl: 120, cpg: [10.0, 0.220], hf: -94.7, hv: 28.3, price: 1.70, lhv: 31.0, lfl: 2.3, ufl: 36, fp: -37, tox: 3 },
+  { id: 'PG', name: 'Propylene glycol', f: 'C₃H₈O₂', cho: [3, 8, 2], mw: 76.095, ant: [[8.2082, 2085.9, 203.54, 400]], rho: 1033, cpl: 190, cpg: [20.0, 0.280], hf: -429.8, hv: 71.2, price: 1.90, lhv: 21.0, lfl: 2.6, ufl: 12.5, fp: 99, tox: 0 },
+  { id: 'DPG', name: 'Dipropylene glycol', f: 'C₆H₁₄O₃', cho: [6, 14, 3], mw: 134.17, ant: [[7.5, 1903.1, 180.0, 400]], rho: 1023, cpl: 330, cpg: [30.0, 0.500], hf: -628.0, hv: 85.0, price: 1.50, lhv: 24.0, lfl: 2.2, ufl: 12.6, fp: 138, tox: 0 },
+  { id: 'BEN', name: 'Benzene', f: 'C₆H₆', cho: [6, 6, 0], mw: 78.11, ant: [[6.90565, 1211.033, 220.79, 400]], rho: 874, cpl: 136, cpg: [15.0, 0.210], hf: 82.9, hv: 33.9, price: 1.20, lhv: 40.2, lfl: 1.2, ufl: 7.8, fp: -11, tox: 3 },
+  { id: 'TOL', name: 'Toluene', f: 'C₇H₈', cho: [7, 8, 0], mw: 92.14, ant: [[6.95464, 1344.8, 219.482, 400]], rho: 862, cpl: 157, cpg: [18.0, 0.260], hf: 50.1, hv: 38.0, price: 0.82, lhv: 40.6, lfl: 1.1, ufl: 7.1, fp: 4, tox: 1 },
+  { id: 'BIP', name: 'Biphenyl', f: 'C₁₂H₁₀', cho: [12, 10, 0], mw: 154.21, ant: [[7.24541, 1998.725, 202.733, 500]], rho: 990, cpl: 280, cpg: [20.0, 0.480], hf: 181.4, hv: 65.0, price: 0.40, lhv: 39.0, lfl: 0.6, ufl: 5.8, fp: 113, tox: 1 },
+];
+const NS = SPECIES.length;
+const SI = Object.fromEntries(SPECIES.map((s, i) => [s.id, i]));
+const zeros = () => new Array(NS).fill(0);
+
+// Vapour pressure, bar
+function psat(i, T) {
+  const s = SPECIES[i];
+  if (s.henry) return s.henry * Math.exp(Math.min(3, 0.002 * (T - T0)));
+  const t = T - 273.15;
+  let a = s.ant[0];
+  for (const x of s.ant) { a = x; if (t <= x[3]) break; }
+  const tt = Math.max(t, -a[2] + 25);
+  return Math.pow(10, a[0] - a[1] / (a[2] + tt)) / 750.062;
+}
+const Kval = (i, T, P) => psat(i, T) / P;
+
+// Molar enthalpies, J/mol, relative to elements at 25 °C
+const hV = (i, T) => { const s = SPECIES[i]; return s.hf * 1000 + s.cpg[0] * (T - T0) + s.cpg[1] / 2 * (T * T - T0 * T0); };
+const hL = (i, T) => { const s = SPECIES[i]; return (s.hf - s.hv) * 1000 + s.cpl * (T - T0); };
+const cpV = (i, T) => SPECIES[i].cpg[0] + SPECIES[i].cpg[1] * T;
+
+const sum = a => a.reduce((x, y) => x + y, 0);
+const norm = a => { const t = sum(a); return t > 0 ? a.map(v => v / t) : a.map(() => 0); };
+
+// Isothermal flash (Rachford–Rice). z: mole fractions. Returns vapour fraction and phase compositions.
+function flashTP(z, T, P) {
+  const K = z.map((zi, i) => zi > 0 ? Kval(i, T, P) : 1);
+  let a = 0, b = 0;
+  for (let i = 0; i < NS; i++) if (z[i] > 0) { a += z[i] * K[i]; b += z[i] / K[i]; }
+  if (a <= 1) return { V: 0, x: z.slice(), y: norm(z.map((zi, i) => zi * K[i])), K };
+  if (b <= 1) return { V: 1, x: norm(z.map((zi, i) => zi / K[i])), y: z.slice(), K };
+  let lo = 0, hi = 1;
+  for (let it = 0; it < 60; it++) {
+    const V = (lo + hi) / 2; let f = 0;
+    for (let i = 0; i < NS; i++) if (z[i] > 0) f += z[i] * (K[i] - 1) / (1 + V * (K[i] - 1));
+    if (f > 0) lo = V; else hi = V;
+  }
+  const V = (lo + hi) / 2;
+  const x = z.map((zi, i) => zi / (1 + V * (K[i] - 1)));
+  return { V, x: norm(x), y: norm(x.map((xi, i) => xi * K[i])), K };
+}
+
+// Stream: n = molar flows kmol/h, T K, P bar (absolute)
+const mkS = (n, T, P) => ({ n, T, P });
+const emptyS = () => mkS(zeros(), T0, 1.01325);
+const totN = s => sum(s.n);
+const massOf = s => s.n.reduce((a, v, i) => a + v * SPECIES[i].mw, 0);
+
+// Phase state of a stream (cached)
+function state(s) {
+  if (s._st && s._st.T === s.T && s._st.P === s.P) return s._st;
+  const N = totN(s);
+  if (N <= 1e-12) return (s._st = { T: s.T, P: s.P, N: 0, V: 0, x: zeros(), y: zeros(), H: 0, mass: 0 });
+  const z = s.n.map(v => v / N), f = flashTP(z, s.T, s.P);
+  let h = 0;
+  for (let i = 0; i < NS; i++) if (z[i] > 0) h += (1 - f.V) * f.x[i] * hL(i, s.T) + f.V * f.y[i] * hV(i, s.T);
+  return (s._st = { T: s.T, P: s.P, N, z, V: f.V, x: f.x, y: f.y, K: f.K, H: N * h / 3600, mass: massOf(s) });   // H in kW
+}
+const Hof = s => state(s).H;
+
+// Enthalpy (kW) of flows n at T, P
+const Hat = (n, T, P) => Hof(mkS(n, T, P));
+
+// Find T such that H(n, T, P) = Htarget (kW)
+function flashPH(n, P, Ht, Tguess) {
+  const N = sum(n);
+  if (N <= 1e-12) return mkS(n.slice(), Tguess || T0, P);
+  let lo = 120, hi = 2500;
+  if (Tguess) { // bracket around the guess first: faster in recycle loops
+    let a = Math.max(120, Tguess - 30), b = Math.min(2500, Tguess + 30);
+    if (Hat(n, a, P) <= Ht && Hat(n, b, P) >= Ht) { lo = a; hi = b; }
+  }
+  for (let it = 0; it < 60 && hi - lo > 1e-4; it++) {
+    const T = (lo + hi) / 2;
+    if (Hat(n, T, P) > Ht) hi = T; else lo = T;
+  }
+  return mkS(n.slice(), (lo + hi) / 2, P);
+}
+
+// Bubble and dew temperatures at P (K). Return null if they do not exist in range.
+function bubbleT(z, P) {
+  const f = T => z.reduce((a, zi, i) => a + (zi > 0 ? zi * Kval(i, T, P) : 0), 0) - 1;
+  let lo = 150, hi = 1200;
+  if (f(lo) > 0) return null;
+  if (f(hi) < 0) return hi;
+  for (let it = 0; it < 60; it++) { const m = (lo + hi) / 2; if (f(m) > 0) hi = m; else lo = m; }
+  return (lo + hi) / 2;
+}
+function dewT(z, P) {
+  const f = T => z.reduce((a, zi, i) => a + (zi > 0 ? zi / Kval(i, T, P) : 0), 0) - 1;
+  let lo = 150, hi = 1200;
+  if (f(lo) < 0) return lo;
+  if (f(hi) > 0) return null;
+  for (let it = 0; it < 60; it++) { const m = (lo + hi) / 2; if (f(m) > 0) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+const nbp = i => { const z = zeros(); z[i] = 1; return bubbleT(z, 1.01325); };
+
+// Liquid volumetric flow m³/h and vapour density kg/m³
+const liqVol = n => n.reduce((a, v, i) => a + v * SPECIES[i].mw / SPECIES[i].rho, 0);
+const vapRho = (y, T, P) => P * 1e5 * y.reduce((a, v, i) => a + v * SPECIES[i].mw, 0) / 1000 / (RG * T);
+
+// ---------- Reactions ----------
+// Rates in kmol/(m³·s). C: concentrations kmol/m³ in the reacting phase.
+// cat: catalyst needed for full rate ('acid'), otherwise the uncatalysed factor applies.
+const REACTIONS = [
+  { id: 'pg', name: 'Propylene oxide hydration', eq: 'PO + H₂O → PG', nu: { PO: -1, H2O: -1, PG: 1 }, phase: 'L', cat: 'acid', unc: 0.002,
+    k0: 1.18e8, E: 75360, rate: (k, C) => k * C[SI.PO] * C[SI.H2O],
+    note: 'Strongly exothermic (about −92 kJ/mol). Fast with an acid catalyst at 50 to 80 °C, or uncatalysed at 180 to 200 °C under pressure. PO boils at 34 °C.' },
+  { id: 'dpg', name: 'Glycol over-reaction', eq: 'PO + PG → DPG', nu: { PO: -1, PG: -1, DPG: 1 }, phase: 'L', cat: 'acid', unc: 0.002,
+    k0: 2.36e8, E: 75360, rate: (k, C) => k * C[SI.PO] * C[SI.PG],
+    note: 'PO reacts with product glycol about twice as fast as with water. A large excess of water keeps this side reaction down.' },
+  { id: 'ester', name: 'Esterification', eq: 'EtOH + AcOH ⇌ EtOAc + H₂O', nu: { EtOH: -1, AcOH: -1, EtOAc: 1, H2O: 1 }, phase: 'L', cat: 'acid', unc: 0.01,
+    k0: 5500, E: 50000, K: 4.0, rate: (k, C, r) => k * (C[SI.EtOH] * C[SI.AcOH] - C[SI.EtOAc] * C[SI.H2O] / r.K),
+    note: 'Equilibrium limited (K ≈ 4), nearly thermoneutral. Needs an acid catalyst. Remove water or use excess of one reactant to push conversion.' },
+  { id: 'hda', name: 'Hydrodealkylation', eq: 'C₇H₈ + H₂ → C₆H₆ + CH₄', nu: { TOL: -1, H2: -1, BEN: 1, CH4: 1 }, phase: 'V', cat: '', unc: 1,
+    k0: 2.0e11, E: 217600, rate: (k, C) => k * C[SI.TOL] * Math.sqrt(Math.max(0, C[SI.H2])),
+    note: 'Thermal, gas phase, 600 to 700 °C and 25 to 35 bar. Exothermic (about −42 kJ/mol). Above about 700 °C the product starts to crack and coke.' },
+  { id: 'bip', name: 'Biphenyl formation', eq: '2 C₆H₆ ⇌ C₁₂H₁₀ + H₂', nu: { BEN: -2, BIP: 1, H2: 1 }, phase: 'V', cat: '', unc: 1,
+    k0: 1.0e12, E: 217600, K: 0.25, rate: (k, C, r) => k * (C[SI.BEN] * C[SI.BEN] - C[SI.BIP] * C[SI.H2] / r.K),
+    note: 'Side reaction that wastes benzene. It grows with benzene concentration and conversion, so recycling toluene and stopping at 70 to 80 % conversion keeps selectivity high.' },
+];
+const RI = Object.fromEntries(REACTIONS.map((r, i) => [r.id, i]));
+REACTIONS.forEach(r => { r.nuA = zeros(); for (const k in r.nu) r.nuA[SI[k]] = r.nu[k]; r.dH = r.nuA.reduce((a, v, i) => a + v * SPECIES[i].hf, 0); });
+const rateK = (r, T, cat) => r.k0 * Math.exp(-r.E / (RG * T)) * (r.cat && cat !== r.cat ? r.unc : 1);
+
+// Heat of reaction (J/mol of extent) at T in the given phase
+const dHrxn = (r, T, ph) => r.nuA.reduce((a, v, i) => a + (v ? v * (ph === 'V' ? hV(i, T) : hL(i, T)) : 0), 0);
+
+// Concentrations kmol/m³ in phase ph for flows n (kmol/h) at T, P
+function concOf(n, T, P, ph) {
+  const N = sum(n);
+  if (N <= 0) return zeros();
+  if (ph === 'V') { const ct = P * 1e5 / (RG * T) / 1000; return n.map(v => v / N * ct); }
+  const q = liqVol(n);
+  return n.map(v => q > 0 ? v / q : 0);
+}
+
+// Combustion stoichiometry: O2 needed per mole
+const o2Need = i => { const [c, h, o] = SPECIES[i].cho; return SPECIES[i].lhv > 0 ? c + h / 4 - o / 2 : 0; };
+
+if (typeof module !== 'undefined') module.exports = { SPECIES, NS, SI, REACTIONS, RI, psat, Kval, hV, hL, cpV, flashTP, flashPH, state, Hof, Hat, mkS, emptyS, totN, massOf, bubbleT, dewT, nbp, liqVol, vapRho, concOf, rateK, dHrxn, o2Need, zeros, sum, norm, RG, T0 };
+
+// ===== Steady-state flowsheet solver, unit operations, costing and safety (no DOM) =====
+if (typeof SPECIES === 'undefined' && typeof require !== 'undefined') Object.assign(globalThis, require('./chem.js'));
+
+const FX = { CE: 812 / 532.9, HRS: 8000, PVF: 6.71, MAINT: 0.05 };
+// Utilities: temperature °C and price $/GJ of heat (electricity $/GJ of work)
+const UTIL = {
+  lps: { name: 'LP steam, 5 barg', T: 159, price: 7.0, h: 6000 },
+  hps: { name: 'HP steam, 40 barg', T: 252, price: 10.0, h: 6000 },
+  fired: { name: 'Fired heater, natural gas', T: 1100, price: 4.2, h: 0 },
+  cw: { name: 'Cooling water, 30 to 40 °C', T: 30, Tout: 40, price: 0.35, h: 3000 },
+  chill: { name: 'Chilled water, 5 °C', T: 5, Tout: 12, price: 4.5, h: 2500 },
+  refr: { name: 'Refrigerant, −35 °C', T: -35, price: 12.0, h: 1500 },
+  elec: { name: 'Electricity', price: 26.4 },
+};
+const C2K = c => c + 273.15, K2C = k => k - 273.15;
+const cap = (a, b, n, S, f) => f * FX.CE * (a + b * Math.pow(S, n));
+// Installed costs (Towler & Sinnott 2010 purchased-cost correlations × installation factor), 2025 USD
+const COST = {
+  vessel: (m, vert, alloy) => cap(vert ? (alloy ? 17400 : 11600) : (alloy ? 12800 : 10200), vert ? (alloy ? 79 : 34) : (alloy ? 73 : 31), 0.85, Math.max(160, m), 4),
+  trays: (D, n) => n * cap(110, 380, 1.8, Math.max(0.5, D), 4),
+  hx: A => { const n = Math.max(1, Math.ceil(A / 1000)); return n * cap(32000, 70, 1.2, Math.max(10, A / n), 3.5); },
+  fired: MW => cap(80000, 109000, 0.8, Math.max(0.2, MW), 2.2),
+  pump: Ls => 2 * cap(8000, 240, 0.9, Math.max(0.2, Ls), 4),                        // duty + installed spare
+  motor: kW => 2 * 4 * FX.CE * Math.max(800, -1100 + 2100 * Math.pow(Math.max(0.5, kW), 0.6)),
+  comp: kW => cap(580000, 20000, 0.6, Math.max(75, kW), 2.5),
+  cstr: V => { const n = Math.max(1, Math.ceil(V / 100)); return n * cap(61500, 32500, 0.8, Math.max(0.5, V / n), 4); },
+  valve: () => 4 * 4000 * FX.CE,
+  psv: () => 15000,
+};
+
+// Shell mass (kg) of a cylindrical vessel with heads. P bar abs, D and L m
+function shellMass(D, L, P, Tmax) {
+  const Pd = Math.max(3.5, 1.1 * (P - 1.013)) * 0.1;                      // design pressure MPa gauge
+  const Sa = Tmax > 400 ? 60 : 88.9;
+  let t = Pd * D / (2 * Sa * 0.85 - 1.2 * Pd) + 0.002;
+  t = Math.max(t, D < 1 ? 0.005 : D < 2 ? 0.007 : D < 2.5 ? 0.009 : 0.010);
+  if (P < 0.9) t *= 1.5;                                                   // vacuum: stiffened shell
+  return 8000 * Math.PI * D * (L + 0.8 * D) * t;
+}
+
+// ---------- stream helpers ----------
+const cloneS = s => mkS(s.n.slice(), s.T, s.P);
+const scaleS = (s, f) => mkS(s.n.map(v => v * f), s.T, s.P);
+function mixAll(list, P) {
+  const ss = list.filter(s => s && totN(s) > 1e-12);
+  const Pm = P != null ? P : (list.length ? Math.min(...list.map(s => s.P)) : 1.01325);
+  if (!ss.length) return mkS(zeros(), list.length ? list[0].T : T0, Pm);
+  if (ss.length === 1 && P == null) return cloneS(ss[0]);
+  const n = zeros(); let H = 0, Tg = 0, Nt = 0;
+  for (const s of ss) { s.n.forEach((v, i) => n[i] += v); H += Hof(s); Tg += s.T * totN(s); Nt += totN(s); }
+  return flashPH(n, Pm, H, Tg / Nt);
+}
+const vapOf = s => { const st = state(s); return mkS(st.y.map(v => v * st.N * st.V), s.T, s.P); };
+const liqOf = s => { const st = state(s); return mkS(st.x.map(v => v * st.N * (1 - st.V)), s.T, s.P); };
+const massFrac = (s, i) => { const m = massOf(s); return m > 0 ? s.n[i] * SPECIES[i].mw / m : 0; };
+
+function chooseHot(ToutC) { return ToutC + 10 <= UTIL.lps.T ? 'lps' : ToutC + 10 <= UTIL.hps.T ? 'hps' : 'fired'; }
+function chooseCold(ToutC) { return ToutC >= 40 ? 'cw' : ToutC >= 15 ? 'chill' : 'refr'; }
+const lmtd = (a, b) => { a = Math.max(a, 0.5); b = Math.max(b, 0.5); return Math.abs(a - b) < 1e-6 ? a : (a - b) / Math.log(a / b); };
+function hProc(sIn, sOut) {
+  const a = state(sIn).V, b = state(sOut).V;
+  if (Math.abs(a - b) > 0.2) return 3000;                                  // boiling or condensing
+  const v = (a + b) / 2;
+  return v > 0.5 ? (sIn.P > 10 ? 500 : 150) : 1500;
+}
+// Heat a process stream with a utility. Q kW (+ heating). Returns area, utility, capital
+function utilityExchange(sIn, sOut, Q) {
+  const TiC = K2C(sIn.T), ToC = K2C(sOut.T);
+  if (Math.abs(Q) < 0.5) return { util: null, A: 0, capital: 0, warns: [] };
+  if (Q > 0) {
+    const u = chooseHot(ToC);
+    if (u === 'fired') return { util: u, A: 0, capital: COST.fired(Q / 1000), warns: [] };
+    const U = 1 / (1 / hProc(sIn, sOut) + 1 / UTIL[u].h), d = lmtd(UTIL[u].T - TiC, UTIL[u].T - ToC), A = Q * 1000 / (U * d);
+    return { util: u, A, capital: COST.hx(A), warns: [] };
+  }
+  const u = chooseCold(ToC), ut = UTIL[u], tout = ut.Tout != null ? ut.Tout : ut.T;
+  const U = 1 / (1 / hProc(sIn, sOut) + 1 / ut.h), d = lmtd(TiC - tout, ToC - ut.T), A = -Q * 1000 / (U * d);
+  return { util: u, A, capital: COST.hx(A), warns: [] };
+}
+
+// ---------- reactions in a reactor ----------
+// Solve CSTR extents at fixed T. n: inlet flows. Returns outlet flows.
+function cstrExtents(n, T, P, Vr, cat, ph, rx, guess) {
+  const xi = guess ? guess.slice() : rx.map(() => 0);
+  const outN = () => { const o = n.slice(); rx.forEach((r, j) => r.nuA.forEach((v, i) => { if (v) o[i] += v * xi[j]; })); return o.map(v => Math.max(0, v)); };
+  const Vph = ph === 'L' ? 0.8 * Vr : Vr;
+  for (let outer = 0; outer < 40; outer++) {
+    let ch = 0;
+    rx.forEach((r, j) => {
+      const k = rateK(r, T, cat);
+      // bounds for xi_j with others fixed
+      const base = n.slice(); rx.forEach((q, m) => { if (m !== j) q.nuA.forEach((v, i) => { if (v) base[i] += v * xi[m]; }); });
+      let hi = Infinity, lo = r.K ? -Infinity : 0;
+      r.nuA.forEach((v, i) => { if (v < 0) hi = Math.min(hi, Math.max(0, base[i]) / -v); if (v > 0 && r.K) lo = Math.max(lo, -Math.max(0, base[i]) / v); });
+      if (!isFinite(hi)) hi = 0; if (!isFinite(lo)) lo = 0;
+      const g = x => { const o = base.map((b, i) => Math.max(0, b + r.nuA[i] * x)); return x - 3600 * Vph * r.rate(k, concOf(o, T, P, ph), r); };
+      let a = lo, b = hi;
+      if (g(a) >= 0) { ch = Math.max(ch, Math.abs(xi[j] - a)); xi[j] = a; return; }
+      if (g(b) <= 0) { ch = Math.max(ch, Math.abs(xi[j] - b)); xi[j] = b; return; }
+      for (let it = 0; it < 60; it++) { const m = (a + b) / 2; if (g(m) > 0) b = m; else a = m; }
+      const nx = (a + b) / 2; ch = Math.max(ch, Math.abs(nx - xi[j]) / (Math.abs(nx) + 1e-6)); xi[j] = nx;
+    });
+    if (ch < 1e-7) break;
+  }
+  return { n: outN(), xi };
+}
+
+// Reactions that can run: every reactant is fed or made by another active reaction
+function activeRx(n) {
+  const have = new Set(n.map((v, i) => v > 1e-12 ? i : -1).filter(i => i >= 0)), act = [];
+  let grew = true;
+  while (grew) { grew = false; for (const r of REACTIONS) { if (act.includes(r)) continue; if (r.nuA.every((v, i) => v >= 0 || have.has(i))) { act.push(r); r.nuA.forEach((v, i) => { if (v > 0) have.add(i); }); grew = true; } } }
+  return REACTIONS.filter(r => act.includes(r));
+}
+
+// ---------- unit operations ----------
+// Each unit: ports, defaults, and calc(cfg, ins) → { outs, ... }. ins: { port: [streams] }
+const UNITS = {
+  feed: { name: 'Feed', ins: [], outs: ['out'],
+    def: () => ({ comp: { H2O: 100 }, basis: 'mass', flow: 1000, T: 25, P: 1.5, price: null }),
+    calc(c) {
+      const n = zeros(), tot = sum(Object.values(c.comp).map(Number));
+      if (tot > 0) {
+        if (c.basis === 'mole') { let mw = 0; for (const k in c.comp) mw += c.comp[k] / tot * SPECIES[SI[k]].mw; for (const k in c.comp) n[SI[k]] = c.flow / mw * c.comp[k] / tot; }
+        else for (const k in c.comp) n[SI[k]] = c.flow * c.comp[k] / tot / SPECIES[SI[k]].mw;
+      }
+      const s = mkS(n, C2K(c.T), c.P);
+      return { outs: { out: s }, warns: [] };
+    } },
+  product: { name: 'Product', ins: ['in'], outs: [],
+    def: () => ({ dest: 'sell', sp: 'H2O', purity: 99 }),
+    calc(c, ins) { return { outs: {}, inS: mixAll(ins.in || []), warns: [] }; } },
+  mixer: { name: 'Mixer', ins: ['in'], outs: ['out'], def: () => ({}),
+    calc(c, ins) { return { outs: { out: mixAll(ins.in || []) }, capital: 5000 * FX.CE, warns: [] }; } },
+  splitter: { name: 'Splitter', ins: ['in'], outs: ['out1', 'out2'], def: () => ({ frac: 10 }),
+    calc(c, ins) { const s = mixAll(ins.in || []), f = Math.min(1, Math.max(0, c.frac / 100)); return { outs: { out1: scaleS(s, 1 - f), out2: scaleS(s, f) }, capital: COST.valve(), warns: [] }; } },
+  pump: { name: 'Pump', ins: ['in'], outs: ['out'], def: () => ({ P: 5 }),
+    calc(c, ins) {
+      const s = mixAll(ins.in || []), st = state(s), warns = [];
+      if (c.P < s.P) warns.push(['err', `Outlet pressure is below the inlet (${s.P.toFixed(2)} bar). Use a valve to let pressure down.`]);
+      if (st.N > 0 && st.V > 0.01) warns.push(['fail', 'Vapour at the pump suction: the pump will cavitate. Cool the feed or raise the suction pressure.']);
+      const Q = liqVol(s.n) / 3600, dP = Math.max(0, c.P - s.P) * 1e5, eta = 0.7, kW = Q * dP / eta / 1000;
+      const out = mkS(s.n.slice(), s.T, c.P);
+      return { outs: { out }, power: kW, capital: kW > 0.01 ? COST.pump(Q * 1000) + COST.motor(kW) : 0, size: `${(Q * 3600).toFixed(1)} m³/h`, warns };
+    } },
+  comp: { name: 'Compressor', ins: ['in'], outs: ['out'], def: () => ({ P: 10 }),
+    calc(c, ins) {
+      const s = mixAll(ins.in || []), st = state(s), warns = [];
+      if (st.N <= 0) return { outs: { out: mkS(s.n, s.T, c.P) }, warns };
+      if (st.V < 0.999) warns.push(['fail', 'Liquid at the compressor suction will wreck the machine. Put a knock-out drum in front of it.']);
+      if (c.P < s.P) warns.push(['err', 'Outlet pressure is below the inlet. Use a valve to let pressure down.']);
+      const r = Math.max(1, c.P / s.P), ns = Math.max(1, Math.ceil(Math.log(r) / Math.log(3.5))), rs = Math.pow(r, 1 / ns);
+      let T = s.T, P = s.P, W = 0, Qic = 0; const n = s.n;
+      for (let k = 0; k < ns; k++) {
+        const Cp = n.reduce((a, v, i) => a + v * cpV(i, T), 0) / st.N, g = Cp / (Cp - RG);
+        const T2s = T * Math.pow(rs, (g - 1) / g), T2 = T + (T2s - T) / 0.75;
+        W += n.reduce((a, v, i) => a + v * (hV(i, T2) - hV(i, T)), 0) / 3600; P *= rs;
+        if (k < ns - 1) { Qic += n.reduce((a, v, i) => a + v * (hV(i, T2) - hV(i, s.T)), 0) / 3600; T = s.T; } else T = T2;
+      }
+      if (K2C(T) > 200) warns.push(['warn', `Discharge is ${K2C(T).toFixed(0)} °C. Above about 200 °C seals and lubricants suffer: add a stage or intercooling.`]);
+      return { outs: { out: mkS(n.slice(), T, c.P) }, power: W, util: Qic > 0 ? [['cw', Qic]] : [], capital: COST.comp(W) + (Qic > 0 ? COST.hx(Qic * 1000 / (150 * 30)) : 0), size: `${ns} stage${ns > 1 ? 's' : ''}, ${W.toFixed(0)} kW`, warns };
+    } },
+  valve: { name: 'Valve', ins: ['in'], outs: ['out'], def: () => ({ P: 1.5 }),
+    calc(c, ins) {
+      const s = mixAll(ins.in || []), warns = [];
+      if (c.P > s.P + 1e-6) warns.push(['err', `A valve can only lower pressure. The inlet is at ${s.P.toFixed(2)} bar.`]);
+      const out = totN(s) > 0 ? flashPH(s.n, Math.min(c.P, s.P), Hof(s), s.T) : mkS(s.n, s.T, c.P);
+      return { outs: { out }, capital: COST.valve(), warns };
+    } },
+  heater: { name: 'Heater or cooler', ins: ['in'], outs: ['out'], def: () => ({ T: 80 }),
+    calc(c, ins) {
+      const s = mixAll(ins.in || []), out = mkS(s.n.slice(), C2K(c.T), s.P), Q = Hof(out) - Hof(s), ux = utilityExchange(s, out, Q);
+      return { outs: { out }, duty: Q, util: ux.util ? [[ux.util, Math.abs(Q)]] : [], capital: ux.capital, size: ux.util === 'fired' ? `${(Q / 1000).toFixed(2)} MW fired` : `${ux.A.toFixed(0)} m²`, area: ux.A, warns: ux.warns };
+    } },
+  hx: { name: 'Heat exchanger', ins: ['hin', 'cin'], outs: ['hout', 'cout'], def: () => ({ Tc: 150 }),
+    calc(c, ins) {
+      const h = mixAll(ins.hin || []), k = mixAll(ins.cin || []), warns = [];
+      if (totN(h) <= 0 || totN(k) <= 0) return { outs: { hout: h, cout: k }, warns };
+      let cout = mkS(k.n.slice(), C2K(c.Tc), k.P), Q = Hof(cout) - Hof(k);
+      if (Q < 0) { warns.push(['err', 'The cold-side outlet target is below its inlet temperature.']); Q = 0; cout = cloneS(k); }
+      const hout = flashPH(h.n, h.P, Hof(h) - Q, h.T);
+      // temperature profile in 10 slices to catch crosses
+      let minAp = Infinity, A = 0, prevH = h.T, prevC = cout.T;
+      const U = 1 / (1 / hProc(h, hout) + 1 / hProc(k, cout));
+      for (let j = 1; j <= 10; j++) {
+        const q = Q * j / 10, th = flashPH(h.n, h.P, Hof(h) - q, prevH).T, tc = flashPH(k.n, k.P, Hof(cout) - q, prevC).T;
+        minAp = Math.min(minAp, th - tc);
+        if (j === 1) minAp = Math.min(minAp, h.T - cout.T);
+        const d = lmtd(prevH - prevC, th - tc); A += Q / 10 * 1000 / (U * Math.max(d, 1)); prevH = th; prevC = tc;
+      }
+      if (minAp < 0) warns.push(['err', 'Temperature cross: the cold stream cannot be heated hotter than the hot stream. Lower the cold outlet target.']);
+      else if (minAp < 8) warns.push(['warn', `The closest approach is only ${minAp.toFixed(0)} K, which makes a very large exchanger. 10 to 20 K is typical.`]);
+      return { outs: { hout, cout }, duty: Q, capital: COST.hx(A), area: A, size: `${A.toFixed(0)} m², approach ${minAp.toFixed(0)} K`, warns };
+    } },
+  cstr: { name: 'Stirred tank reactor', ins: ['in'], outs: ['out'], def: () => ({ V: 10, mode: 'iso', T: 60, P: 5, cat: 'acid', psv: true }),
+    calc(c, ins, prev) {
+      const s = mixAll(ins.in || []), warns = [], P = c.P, Vr = Math.max(0.01, c.V), rx = activeRx(s.n);
+      if (totN(s) <= 0) return { outs: { out: mkS(s.n, s.T, P) }, warns };
+      const ph = state(mkS(s.n, c.mode === 'iso' ? C2K(c.T) : s.T, P)).V > 0.5 ? 'V' : 'L';
+      let T, res, roots = 1;
+      const Hin = Hof(s);
+      if (c.mode === 'iso') { T = C2K(c.T); res = cstrExtents(s.n, T, P, Vr, c.cat, ph, rx, prev && prev.xi && prev.xi.length === rx.length ? prev.xi : null); }
+      else {
+        const Q = T => { const r = cstrExtents(s.n, T, P, Vr, c.cat, ph, rx); return [Hat(r.n, T, P) - Hin, r]; };
+        let a = s.T, qa = Q(a);
+        const dir = qa[0] < 0 ? 1 : -1; let b = a, qb = qa, found = false; roots = 0;
+        for (let step = 0; step < 400; step++) {
+          b = a + dir * 3; if (b < 150 || b > 1500) break; qb = Q(b);
+          if (Math.sign(qb[0]) !== Math.sign(qa[0])) { if (!found) { found = true; let lo = Math.min(a, b), hi = Math.max(a, b); for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2, qm = Q(m); if ((qm[0] < 0) === (dir > 0)) { if (dir > 0) lo = m; else hi = m; } else { if (dir > 0) hi = m; else lo = m; } } T = (lo + hi) / 2; res = Q(T)[1]; } roots++; }
+          a = b; qa = qb; if (found && (dir < 0 || b > T + 300)) break;
+        }
+        if (!found) { T = s.T; res = { n: s.n.slice(), xi: rx.map(() => 0) }; }
+        if (roots > 1) warns.push(['warn', 'This adiabatic reactor has more than one possible steady state. A small upset could ignite it to a much hotter state.']);
+      }
+      const out = mkS(res.n, T, P), Q = Hof(out) - Hin, st = state(out);
+      if (ph === 'V' && rx.some(r => r.phase === 'L')) warns.push(['warn', `At ${K2C(T).toFixed(0)} °C and ${P.toFixed(1)} bar the contents are vapour, so the liquid-phase reaction barely runs. Raise the pressure.`]);
+      if (ph === 'L' && st.V > 0.02) warns.push(['warn', `Contents boil at ${K2C(T).toFixed(0)} °C and ${P.toFixed(1)} bar (${(st.V * 100).toFixed(0)} % vapour). Raise the pressure to keep the liquid reacting.`]);
+      // heat removal: jacket area for H/D = 1.5
+      const D = Math.cbrt(4 * Vr / (1.5 * Math.PI)), Aj = Math.PI * D * 1.5 * D;
+      let extraA = 0, util = [];
+      if (Math.abs(Q) > 1) {
+        const ToC = K2C(T);
+        if (Q < 0) { const u = chooseCold(ToC), ut = UTIL[u]; const need = -Q * 1000 / (500 * Math.max(3, ToC - (ut.Tout != null ? (ut.T + ut.Tout) / 2 : ut.T))); util = [[u, -Q]]; if (need > Aj) { extraA = need - Aj; warns.push(['info', `The jacket only has ${Aj.toFixed(0)} m² but ${need.toFixed(0)} m² of cooling is needed. An external cooling loop has been added.`]); } }
+        else { const u = chooseHot(ToC); util = [[u, Q]]; }
+      }
+      const exo = rx.some((r, j) => res.xi[j] > 1e-9 && dHrxn(r, T, ph) < 0) || rx.some(r => dHrxn(r, T, ph) < 0);
+      const sf = mtsr(out, ph, c.cat, Vr);
+      if (exo && sf.dT > 50) warns.push([sf.dT > 150 && !c.psv ? 'fail' : 'warn', `If cooling fails, the unreacted feed can still heat the reactor by ${sf.dT.toFixed(0)} K to about ${K2C(T + sf.dT).toFixed(0)} °C.${c.psv ? '' : ' Fit a relief valve.'}`]);
+      if (!c.psv) warns.push(['warn', 'No relief valve on the reactor. Every pressure vessel needs one, for fire if nothing else.']);
+      const alloy = c.cat === 'acid' || rx.some((r, j) => res.xi[j] > 0 && r.id === 'ester');
+      let capital = COST.cstr(Vr) * (alloy ? 1.3 : 1) * (P > 10 ? 1 + (P - 10) / 40 : 1) + (extraA ? COST.hx(extraA) + COST.pump(liqVol(s.n) / 3.6) : 0) + (c.psv ? COST.psv() : 0);
+      return { outs: { out }, duty: Q, util, capital, T, xi: res.xi, size: `${Vr} m³, ${K2C(T).toFixed(0)} °C`, mtsr: sf, warns, phase: ph };
+    } },
+  pfr: { name: 'Tubular reactor', ins: ['in'], outs: ['out'], def: () => ({ V: 20, mode: 'adiabatic', T: 650, P: 30, cat: '', psv: true }),
+    calc(c, ins) {
+      const s = mixAll(ins.in || []), warns = [], P = c.P, Vt = Math.max(0.01, c.V), rx = activeRx(s.n);
+      if (totN(s) <= 0) return { outs: { out: mkS(s.n, s.T, P) }, warns };
+      const iso = c.mode === 'iso';
+      let T = iso ? C2K(c.T) : s.T, n = s.n.slice(), V = 0, Tmax = T, steps = 0;
+      const ph = state(mkS(n, T, P)).V > 0.5 ? 'V' : 'L';
+      const Hin = Hof(s);
+      const deriv = (n, T) => {
+        const C = concOf(n, T, P, ph), dn = zeros(); let q = 0;
+        rx.forEach(r => { const rr = r.rate(rateK(r, T, c.cat), C, r); if (!rr) return; r.nuA.forEach((v, i) => { if (v) dn[i] += v * rr * 3600; }); q += -dHrxn(r, T, ph) * rr * 1000; });
+        const fc = n.reduce((a, v, i) => a + v * (ph === 'V' ? cpV(i, T) : SPECIES[i].cpl), 0) * 1000 / 3600;
+        return { dn, dT: iso ? 0 : q / Math.max(fc, 1e-9) };
+      };
+      while (V < Vt - 1e-12 && steps < 6000) {
+        const d1 = deriv(n, T);
+        let dV = Math.min(Vt - V, Vt / 100);
+        n.forEach((v, i) => { if (d1.dn[i] < 0) dV = Math.min(dV, 0.1 * Math.max(v, 1e-9) / -d1.dn[i]); });
+        if (d1.dT) dV = Math.min(dV, 3 / Math.abs(d1.dT));
+        dV = Math.max(dV, Vt * 1e-6);
+        const nm = n.map((v, i) => Math.max(0, v + d1.dn[i] * dV / 2)), d2 = deriv(nm, T + d1.dT * dV / 2);
+        n = n.map((v, i) => Math.max(0, v + d2.dn[i] * dV)); T += d2.dT * dV; V += dV; steps++; Tmax = Math.max(Tmax, T);
+      }
+      let out = mkS(n, T, P);
+      if (!iso) out = flashPH(n, P, Hin, T);           // exact energy balance at the outlet
+      const Q = iso ? Hof(out) - Hin : 0;
+      if (K2C(Tmax) > 700 && n[SI.BEN] + n[SI.TOL] > 0) warns.push(['warn', `Peak temperature ${K2C(Tmax).toFixed(0)} °C. Above about 700 °C aromatics crack and coke the reactor. Use a quench or more hydrogen.`]);
+      if (ph === 'L' && state(out).V > 0.02) warns.push(['warn', 'The liquid boils inside the tube. Raise the pressure.']);
+      const D = Math.cbrt(4 * Vt / (5 * Math.PI)), L = 5 * D, hot = K2C(Tmax) > 400, h2 = n[SI.H2] > 0 && K2C(Tmax) > 260;
+      const alloy = hot || h2 || c.cat === 'acid';
+      if (h2 && K2C(Tmax) > 260) warns.push(['info', 'Hot hydrogen attacks carbon steel (Nelson curve), so the reactor is costed in chrome-moly alloy.']);
+      let capital = COST.vessel(shellMass(D, L, P, K2C(Tmax)), true, alloy) * (hot ? 1.4 : 1) + (c.psv ? COST.psv() : 0);
+      const util = [];
+      if (iso && Math.abs(Q) > 1) { const ux = utilityExchange(s, out, Q); if (ux.util) util.push([ux.util, Math.abs(Q)]); capital += ux.capital; }
+      if (!c.psv) warns.push(['warn', 'No relief valve on the reactor.']);
+      const sf = ph === 'L' ? mtsr(out, ph, c.cat, Vt) : { dT: 0 };
+      if (sf.dT > 50) warns.push(['warn', `If flow stops, the unreacted liquid can still heat up by ${sf.dT.toFixed(0)} K.`]);
+      return { outs: { out }, duty: Q, util, capital, T, Tmax, size: `${Vt} m³, D ${D.toFixed(1)} m × ${L.toFixed(1)} m`, warns, phase: ph };
+    } },
+  conv: { name: 'Conversion reactor', ins: ['in'], outs: ['out'], def: () => ({ rxn: 'pg', X: 90, mode: 'iso', T: 60, P: 5, psv: true }),
+    calc(c, ins) {
+      const s = mixAll(ins.in || []), warns = [], r = REACTIONS[RI[c.rxn]], P = c.P;
+      if (totN(s) <= 0) return { outs: { out: mkS(s.n, s.T, P) }, warns };
+      // limiting reactant
+      let xi = Infinity; r.nuA.forEach((v, i) => { if (v < 0) xi = Math.min(xi, s.n[i] / -v); });
+      xi = (isFinite(xi) ? xi : 0) * Math.min(1, Math.max(0, c.X / 100));
+      const n = s.n.map((v, i) => Math.max(0, v + r.nuA[i] * xi));
+      let out = c.mode === 'iso' ? mkS(n, C2K(c.T), P) : flashPH(n, P, Hof(s), s.T);
+      const Q = c.mode === 'iso' ? Hof(out) - Hof(s) : 0, util = [];
+      let capital = COST.cstr(Math.max(1, liqVol(s.n) * 0.5)) + (c.psv ? COST.psv() : 0);
+      if (Math.abs(Q) > 1) { const ux = utilityExchange(s, out, Q); if (ux.util) util.push([ux.util, Math.abs(Q)]); capital += ux.capital; }
+      if (!xi) warns.push(['warn', `Nothing reacts: the feed lacks a reactant for ${r.eq}.`]);
+      return { outs: { out }, duty: Q, util, capital, T: out.T, size: `${c.X} % conversion`, warns };
+    } },
+  flash: { name: 'Flash drum', ins: ['in'], outs: ['vap', 'liq'], def: () => ({ mode: 'TP', T: 40, P: 5, psv: true }),
+    calc(c, ins) {
+      const s = mixAll(ins.in || []), warns = [];
+      if (totN(s) <= 0) return { outs: { vap: emptyS(), liq: emptyS() }, warns };
+      const o = c.mode === 'TP' ? mkS(s.n.slice(), C2K(c.T), c.P) : flashPH(s.n, c.P, Hof(s), s.T);
+      const st = state(o), Q = Hof(o) - Hof(s), vap = vapOf(o), liq = liqOf(o);
+      if (st.V < 1e-6) warns.push(['info', 'Everything is liquid at these conditions, so the drum separates nothing.']);
+      if (st.V > 1 - 1e-6) warns.push(['info', 'Everything is vapour at these conditions, so the drum separates nothing.']);
+      // Souders–Brown sizing with a mesh pad
+      const rv = st.V > 0 ? vapRho(st.y, o.T, o.P) : 1, ml = massOf(liq), ql = liqVol(liq.n), rl = ql > 0 ? ml / ql : 900;
+      const umax = 0.107 * Math.sqrt(Math.max(1, rl - rv) / rv), Qv = massOf(vap) / rv / 3600;
+      let D = Math.max(0.6, Math.sqrt(4 * Qv / (Math.PI * 0.8 * umax)));
+      let hl = ql * 5 / 60 / (Math.PI * D * D / 4); let L = Math.max(3 * D, hl + 1.5 * D + 0.5);
+      if (L / D > 5) { D = Math.cbrt(4 * (ql * 5 / 60) / (Math.PI * 3)); L = Math.max(3 * D, 4 * D); }
+      const util = [], ux = Math.abs(Q) > 1 ? utilityExchange(s, o, Q) : null;
+      if (ux && ux.util) util.push([ux.util, Math.abs(Q)]);
+      if (!c.psv) warns.push(['warn', 'No relief valve on the drum.']);
+      return { outs: { vap, liq }, duty: Q, util, capital: COST.vessel(shellMass(D, L, o.P, K2C(o.T)), true, false) + (ux ? ux.capital : 0) + (c.psv ? COST.psv() : 0), size: `D ${D.toFixed(1)} m × ${L.toFixed(1)} m, ${(st.V * 100).toFixed(0)} % vapour`, warns };
+    } },
+  column: { name: 'Distillation column', ins: ['in'], outs: ['dist', 'bott'], def: () => ({ lk: 'H2O', hk: 'PG', rlk: 99.5, rhk: 99.5, Rf: 1.3, P: 1.2, cond: 'total', psv: true }),
+    calc(c, ins) { return columnCalc(c, mixAll(ins.in || [])); } },
+  oxid: { name: 'Thermal oxidiser', ins: ['in'], outs: ['out'], def: () => ({}),
+    calc(c, ins) {
+      const s = mixAll(ins.in || []), warns = [], n = s.n.slice();
+      let need = 0; n.forEach((v, i) => need += v * o2Need(i));
+      if (need <= 0) return { outs: { out: s }, warns: [['info', 'Nothing combustible in the feed.']] };
+      const f = Math.min(1, n[SI.O2] / need);
+      if (f < 1) warns.push(['fail', `Not enough air: only ${(f * 100).toFixed(0)} % of the fuel can burn, making carbon monoxide and smoke. Feed more air.`]);
+      const o = n.slice(); let rel = 0;
+      n.forEach((v, i) => { const need_i = o2Need(i); if (need_i > 0 && v > 0) { const b = v * f, [C, H] = SPECIES[i].cho; o[i] -= b; o[SI.O2] -= b * need_i; o[SI.CO2] += b * C; o[SI.H2O] += b * H / 2; rel += b * 1000 / 3600 * SPECIES[i].mw * SPECIES[i].lhv / 1000; } });
+      const out = flashPH(o.map(v => Math.max(0, v)), s.P, Hof(s), s.T + 800);
+      if (K2C(out.T) < 750) warns.push(['warn', `Flame temperature is only ${K2C(out.T).toFixed(0)} °C. Thermal oxidisers need about 850 °C to destroy organics: use less excess air.`]);
+      return { outs: { out }, capital: COST.fired(rel / 1000), size: `${(rel / 1000).toFixed(2)} MW released, ${K2C(out.T).toFixed(0)} °C`, warns, excessAir: n[SI.O2] / need - 1 };
+    } },
+};
+
+// ---------- Shortcut distillation (Fenske–Underwood–Gilliland) ----------
+const AZEO = [['EtOH', 'H2O', 'ethanol and water (95.6 wt% ethanol at 78 °C)'], ['EtOAc', 'H2O', 'ethyl acetate and water (heterogeneous, 70 °C)'], ['EtOAc', 'EtOH', 'ethyl acetate and ethanol (72 °C)'], ['BEN', 'H2O', 'benzene and water (heterogeneous)'], ['TOL', 'H2O', 'toluene and water (heterogeneous)'], ['EtOAc', 'MeOH', 'ethyl acetate and methanol']];
+function columnCalc(c, F) {
+  const warns = [], P = c.P, lk = SI[c.lk], hk = SI[c.hk], N = totN(F);
+  const none = { outs: { dist: emptyS(), bott: emptyS() }, warns };
+  if (N <= 0) return none;
+  if (lk == null || hk == null || lk === hk) { warns.push(['err', 'Choose two different key components.']); return none; }
+  if (F.n[lk] <= 1e-9 || F.n[hk] <= 1e-9) { warns.push(['err', `The feed needs both keys: ${SPECIES[lk].name} and ${SPECIES[hk].name}.`]); return { outs: { dist: totN(F) && F.n[lk] > F.n[hk] ? cloneS(F) : emptyS(), bott: F.n[lk] > F.n[hk] ? emptyS() : cloneS(F) }, warns }; }
+  const rl = Math.min(0.99999, Math.max(0.5, c.rlk / 100)), rh = Math.min(0.99999, Math.max(0.5, c.rhk / 100));
+  const fed = flashPH(F.n, P, Hof(F), F.T), q = 1 - state(fed).V, z = F.n.map(v => v / N);
+  let Ttop = fed.T, Tbot = fed.T, alpha, d, b, Nmin;
+  const alphaAt = T => { const Kh = Kval(hk, T, P); return SPECIES.map((_, i) => Kval(i, T, P) / Kh); };
+  for (let it = 0; it < 6; it++) {
+    const at = alphaAt(Ttop), ab = alphaAt(Tbot);
+    alpha = at.map((v, i) => Math.sqrt(v * ab[i]));
+    if (alpha[lk] <= 1.0) { warns.push(['err', `${SPECIES[lk].name} is not more volatile than ${SPECIES[hk].name} here. Swap the keys.`]); return none; }
+    Nmin = Math.log((rl / (1 - rl)) * (rh / (1 - rh))) / Math.log(alpha[lk]);
+    const hr = (1 - rh) / rh;
+    d = F.n.map((v, i) => { if (i === lk) return v * rl; if (i === hk) return v * (1 - rh); const ratio = Math.pow(alpha[i], Nmin) * hr; return isFinite(ratio) ? v * ratio / (1 + ratio) : v; });
+    b = F.n.map((v, i) => Math.max(0, v - d[i]));
+    const xd = norm(d), xb = norm(b);
+    const tt = c.cond === 'partial' ? dewT(xd, P) : bubbleT(xd, P), tb = bubbleT(xb, P);
+    if (tt == null) { warns.push(['err', 'The distillate contains gases that will not condense at this pressure. Use a partial condenser, or strip the gases out first in a flash drum.']); return none; }
+    Ttop = tt; Tbot = tb != null ? tb : Tbot;
+  }
+  if (alpha[lk] < 1.1) warns.push(['warn', `Relative volatility is only ${alpha[lk].toFixed(2)}, so this split needs a huge number of trays.`]);
+  // Underwood
+  const lower = Math.max(1, ...alpha.filter((a, i) => F.n[i] > 0 && a < alpha[lk] - 1e-9));
+  const fU = th => z.reduce((a, zi, i) => a + (zi > 0 ? alpha[i] * zi / (alpha[i] - th) : 0), 0) - (1 - q);
+  let lo = lower + 1e-9, hi = alpha[lk] - 1e-9;
+  for (let it = 0; it < 100; it++) { const m = (lo + hi) / 2; if (fU(m) > 0) hi = m; else lo = m; }
+  const th = (lo + hi) / 2, D = sum(d), B = sum(b);
+  let Rmin = d.reduce((a, di, i) => a + (di > 0 ? alpha[i] * di / (alpha[i] - th) : 0), 0) / D - 1;
+  Rmin = Math.max(0.05, Rmin);
+  const R = Math.max(1.02, c.Rf) * Rmin, X = (R - Rmin) / (R + 1), Y = 0.75 * (1 - Math.pow(X, 0.5668)), Nth = (Y + Nmin) / (1 - Y);
+  const trays = Math.max(3, Math.ceil((Nth - 1) / 0.7));
+  const Dist = mkS(d, Ttop, P), Bott = mkS(b, Tbot, P);
+  // energy balance
+  const HvapD = d.reduce((a, v, i) => a + v * hV(i, Ttop), 0) / 3600, HliqD = d.reduce((a, v, i) => a + v * hL(i, Ttop), 0) / 3600;
+  const Qc = (c.cond === 'partial' ? R : R + 1) * (HvapD - HliqD);
+  const Qr = Hof(Dist) + Hof(Bott) + Qc - Hof(F);
+  // diameter from flooding
+  const yD = norm(d), rv = vapRho(yD, Ttop, P), rlq = massOf(Dist) / Math.max(1e-9, liqVol(d)), Vtop = (R + 1) * D;
+  const mwD = massOf(Dist) / D, Qv = Vtop * mwD / rv / 3600, uf = 0.08 * Math.sqrt(Math.max(1, rlq - rv) / rv);
+  const Vbot = Math.max(Vtop - (1 - q) * N, 0.1 * Vtop), xB = norm(b), rvb = vapRho(xB, Tbot, P), Qvb = Vbot * (massOf(Bott) / Math.max(B, 1e-9)) / rvb / 3600;
+  const Dia = Math.max(0.5, Math.sqrt(4 * Math.max(Qv, Qvb) / (Math.PI * 0.8 * uf * 0.88)));
+  const H = trays * 0.6 + 4;
+  const ToC = K2C(Ttop), TbC = K2C(Tbot);
+  const cu = chooseCold(ToC - 5), hu = chooseHot(TbC + 5);
+  const Ac = Qc * 1000 / (900 * lmtd(ToC - (UTIL[cu].Tout != null ? UTIL[cu].Tout : UTIL[cu].T), ToC - UTIL[cu].T));
+  const Ar = hu === 'fired' ? 0 : Qr * 1000 / (1200 * Math.max(5, UTIL[hu].T - TbC));
+  let capital = COST.vessel(shellMass(Dia, H, P, TbC), true, false) + COST.trays(Dia, trays) + COST.hx(Ac) + (hu === 'fired' ? COST.fired(Qr / 1000) : COST.hx(Ar)) + COST.vessel(shellMass(Math.max(0.6, Dia * 0.6), Math.max(2, Dia * 1.8), P, ToC), false, false) + COST.pump(liqVol(d) * (R + 1) / 3.6) + (c.psv ? COST.psv() : 0);
+  if (cu !== 'cw') warns.push(['info', `The condenser at ${ToC.toFixed(0)} °C needs ${UTIL[cu].name}, which is expensive. A higher column pressure would let cooling water do it.`]);
+  if (hu === 'fired') warns.push(['info', `The reboiler at ${TbC.toFixed(0)} °C is too hot for steam, so it is fired. Vacuum operation would allow steam heating.`]);
+  if (TbC > 200 && (F.n[SI.PG] > 0 || F.n[SI.DPG] > 0)) warns.push(['warn', `Glycols degrade above about 200 °C. The reboiler is at ${TbC.toFixed(0)} °C: run this column under vacuum.`]);
+  if (trays > 120) warns.push(['warn', `${trays} trays is more than one shell can hold. Consider an easier split or a different pressure.`]);
+  for (const [a, bb, txt] of AZEO) { const ia = SI[a], ib = SI[bb]; if (z[ia] > 0.01 && z[ib] > 0.01 && ((ia === lk && ib === hk) || (ia === hk && ib === lk) || (d[ia] / F.n[ia] > 0.5) !== (d[ib] / F.n[ib] > 0.5))) warns.push(['warn', `Real ${txt} form an azeotrope. This ideal model is optimistic: a real column cannot cross it.`]); }
+  if (!c.psv) warns.push(['warn', 'No relief valve on the column.']);
+  const util = [[cu, Qc], [hu, Qr]];
+  return { outs: { dist: Dist, bott: Bott }, duty: Qr - Qc, Qc, Qr, util, capital, R, Rmin, Nmin, trays, Dia, H, size: `${trays} trays, D ${Dia.toFixed(1)} m, R ${R.toFixed(2)} (min ${Rmin.toFixed(2)})`, warns };
+}
+
+// Maximum temperature of synthesis reaction after loss of cooling: let the remaining reactants react adiabatically.
+function mtsr(s, ph, cat, V) {
+  const n = s.n.slice(); let dT = 0;
+  const cpTot = n.reduce((a, v, i) => a + v * (ph === 'V' ? cpV(i, s.T) : SPECIES[i].cpl), 0);
+  if (cpTot <= 0) return { dT: 0 };
+  let heat = 0;
+  for (const r of REACTIONS) {
+    const dh = dHrxn(r, s.T, ph); if (dh >= 0) continue;
+    if (r.cat && cat !== r.cat && r.unc < 0.01 && K2C(s.T) < 120) continue;
+    let xi = Infinity; r.nuA.forEach((v, i) => { if (v < 0) xi = Math.min(xi, n[i] / -v); });
+    if (r.K) xi *= 0.5;
+    if (!isFinite(xi) || xi <= 0) continue;
+    r.nuA.forEach((v, i) => n[i] += v * xi); heat += -dh * xi;
+  }
+  dT = heat / cpTot;
+  return { dT };
+}
+
+// ---------- Flowsheet solver ----------
+// fs = { units: { id: { type, cfg, x, y } }, links: [ { id, from: [unit, port], to: [unit, port] } ] }
+function solveFlowsheet(fs, opts = {}) {
+  const t0 = Date.now(), ids = Object.keys(fs.units), res = {}, errs = [];
+  const links = fs.links.filter(l => fs.units[l.from[0]] && fs.units[l.to[0]]);
+  const S = {}; links.forEach(l => S[l.id] = emptyS());
+  // order: depth-first from feeds
+  const order = [], seen = new Set();
+  const visit = id => { if (seen.has(id)) return; seen.add(id); order.push(id); links.filter(l => l.from[0] === id).forEach(l => visit(l.to[0])); };
+  ids.filter(id => fs.units[id].type === 'feed').forEach(visit); ids.forEach(visit);
+  const pos = Object.fromEntries(order.map((id, i) => [id, i]));
+  const tears = links.filter(l => pos[l.from[0]] >= pos[l.to[0]]);
+  const prevX = {}, prevG = {};
+  let it = 0, conv = false, err = 1, hist = [], vhist = [];
+  const maxIt = opts.maxIt || 500;
+  for (; it < maxIt; it++) {
+    err = 0;
+    const tearOld = Object.fromEntries(tears.map(l => [l.id, cloneS(S[l.id])]));
+    for (const id of order) {
+      const u = fs.units[id], def = UNITS[u.type]; if (!def) continue;
+      const ins = {}; links.filter(l => l.to[0] === id).forEach(l => (ins[l.to[1]] = ins[l.to[1]] || []).push(S[l.id]));
+      const key = JSON.stringify([u.cfg, Object.entries(ins).map(([p, a]) => [p, a.map(s => [s.n.map(v => +v.toPrecision(10)), +s.T.toFixed(5), s.P])])]);
+      let r = res[id] && res[id]._key === key ? res[id] : null;
+      if (!r) { try { r = def.calc(u.cfg, ins, res[id]); } catch (e) { r = { outs: {}, warns: [['err', 'Calculation failed: ' + e.message]] }; } r._key = key; }
+      res[id] = r;
+      for (const l of links.filter(l => l.from[0] === id)) {
+        const o = r.outs && r.outs[l.from[1]] ? r.outs[l.from[1]] : emptyS();
+        if (tears.includes(l)) continue;
+        S[l.id] = o;
+      }
+      // tear streams: Wegstein-accelerated update
+      for (const l of tears.filter(l => l.from[0] === id)) {
+        const g = r.outs && r.outs[l.from[1]] ? r.outs[l.from[1]] : emptyS(), x = tearOld[l.id];
+        const nn = g.n.map((gv, i) => {
+          const xo = x.n[i]; let nv = gv;
+          if (it > 2 && it % 4 !== 0 && prevX[l.id] && prevG[l.id]) {
+            const dx = xo - prevX[l.id].n[i], dg = gv - prevG[l.id].n[i];
+            if (Math.abs(dx) > 1e-12) { const s = dg / dx; let qq = s / (s - 1); qq = Math.max(-5, Math.min(0, qq)); nv = qq * xo + (1 - qq) * gv; }
+          }
+          return Math.max(0, nv);
+        });
+        prevX[l.id] = x; prevG[l.id] = cloneS(g);
+        S[l.id] = mkS(nn, g.T, g.P);
+        const Nt = Math.max(totN(g), 1e-6);
+        err = Math.max(err, ...g.n.map((v, i) => Math.abs(v - x.n[i]) / Nt), Math.abs(g.T - x.T) / g.T);
+      }
+    }
+    const tot = tears.reduce((a, l) => a + totN(S[l.id]), 0); hist.push(tot);
+    const vec = zeros(); tears.forEach(l => S[l.id].n.forEach((v, i) => vec[i] += v)); vhist.push(vec); if (vhist.length > 60) vhist.shift();
+    if (!tears.length) { conv = true; it++; break; }
+    if (err < 1e-6 && it > 1) { conv = true; it++; break; }
+    if (tot > 1e7 || !isFinite(tot)) break;
+  }
+  // accumulation diagnosis
+  let buildUp = null;
+  if (!conv && tears.length) {
+    const a = vhist[0], b = vhist[vhist.length - 1], grow = b.map((v, i) => v - a[i]);
+    const top = grow.map((g, i) => [g, i]).filter(([g]) => g > 0.02 * Math.max(...grow)).sort((x, y) => y[0] - x[0]).slice(0, 2).map(([, i]) => SPECIES[i].name.toLowerCase());
+    const h = hist.slice(-50), rising = h.length > 10 && h.every((v, i) => !i || v >= h[i - 1] * 0.999);
+    buildUp = rising && top.length ? top.join(' and ').replace(/^./, c => c.toUpperCase()) : null;
+    errs.push(['err', buildUp ? `The recycle does not settle: ${buildUp} ${buildUp && buildUp.includes(' and ') ? 'build' : 'builds'} up with no way out. Add a purge, or a separation that removes it.` : 'The recycle did not converge. Check the loop for a missing purge or an impossible specification.']);
+  }
+  // unconnected outlets
+  for (const id of ids) {
+    const u = fs.units[id], def = UNITS[u.type]; if (!def) continue;
+    for (const p of def.outs) if (!links.some(l => l.from[0] === id && l.from[1] === p)) { const o = res[id] && res[id].outs && res[id].outs[p]; if (o && totN(o) > 1e-6) errs.push(['err', `${u.tag || id}: the ${p} outlet is not connected to anything.`]); }
+    for (const p of def.ins) if (!links.some(l => l.to[0] === id && l.to[1] === p) && u.type !== 'hx') errs.push(['err', `${u.tag || id}: nothing is connected to its inlet.`]);
+  }
+  return { units: res, streams: S, converged: conv, iters: it, err, errs, ms: Date.now() - t0 };
+}
+
+// ---------- Economics ----------
+function economics(fs, sol, prices = {}) {
+  const pr = i => prices[SPECIES[i].id] != null ? prices[SPECIES[i].id] : SPECIES[i].price;
+  let capital = 0, raw = 0, rev = 0, utilC = 0, power = 0, waste = 0; const lines = [], utilBy = {}, prod = [];
+  for (const id in fs.units) {
+    const u = fs.units[id], r = sol.units[id]; if (!r) continue;
+    if (r.capital) { capital += r.capital; lines.push([u.tag || id, UNITS[u.type].name, r.capital]); }
+    if (r.power) { power += r.power; utilBy.elec = (utilBy.elec || 0) + r.power; }
+    (r.util || []).forEach(([k, kW]) => utilBy[k] = (utilBy[k] || 0) + kW);
+    if (u.type === 'feed') { const s = r.outs.out; const c = s.n.reduce((a, v, i) => a + v * SPECIES[i].mw * (u.cfg.price != null ? u.cfg.price : pr(i)), 0); raw += c * FX.HRS; }
+    if (u.type === 'product') {
+      const s = r.inS || emptyS(), m = massOf(s); let val = 0, spec = null;
+      if (m > 0) {
+        if (u.cfg.dest === 'sell') { const i = SI[u.cfg.sp], p = massFrac(s, i) * 100; spec = p >= u.cfg.purity; val = spec ? s.n[i] * SPECIES[i].mw * pr(i) : s.n.reduce((a, v, j) => a + v * SPECIES[j].mw * SPECIES[j].lhv, 0) * 3.5e-3; prod.push({ id, sp: u.cfg.sp, purity: p, mass: m, spec }); }
+        else if (u.cfg.dest === 'fuel') val = s.n.reduce((a, v, j) => a + v * SPECIES[j].mw * SPECIES[j].lhv, 0) * 3.5e-3;
+        else if (u.cfg.dest === 'waste') { const w = s.n[SI.H2O] * SPECIES[SI.H2O].mw; val = -(w * 0.002 + (m - w) * 0.30); waste += -val * FX.HRS; }
+      }
+      rev += Math.max(0, val) * FX.HRS;
+    }
+  }
+  // kW × h/yr × 3.6e-3 GJ/kWh × $/GJ
+  utilC = Object.entries(utilBy).reduce((a, [k, kW]) => a + kW * FX.HRS * 3.6e-3 * UTIL[k].price, 0);
+  const fixed = FX.MAINT * capital;
+  const cash = rev - raw - utilC - waste - fixed;
+  const npv = -capital + FX.PVF * cash;
+  return { capital, raw, rev, util: utilC, utilBy, waste, fixed, cash, npv, power, lines: lines.sort((a, b) => b[2] - a[2]), prod };
+}
+
+// ---------- Safety review ----------
+function safety(fs, sol) {
+  const items = [];
+  for (const id in fs.units) { const u = fs.units[id], r = sol.units[id]; if (r && r.warns) r.warns.forEach(([sev, t]) => items.push({ sev, unit: u.tag || id, text: t })); }
+  sol.errs.forEach(([sev, t]) => items.push({ sev, unit: '', text: t }));
+  for (const id in fs.units) {
+    const u = fs.units[id], r = sol.units[id];
+    if (u.type === 'product' && r && r.inS && u.cfg.dest === 'vent') {
+      const s = r.inS, flam = s.n.reduce((a, v, i) => a + (SPECIES[i].lfl ? v * SPECIES[i].mw : 0), 0), tox = s.n.reduce((a, v, i) => a + (SPECIES[i].tox >= 2 ? v * SPECIES[i].mw : 0), 0);
+      if (tox > 0.1) items.push({ sev: 'fail', unit: u.tag || id, text: `Venting ${tox.toFixed(1)} kg/h of toxic or carcinogenic vapour to the atmosphere. Send it to a thermal oxidiser.` });
+      else if (flam > 1) items.push({ sev: 'fail', unit: u.tag || id, text: `Venting ${flam.toFixed(0)} kg/h of flammable gas to the atmosphere. Burn it as fuel or in a thermal oxidiser.` });
+    }
+  }
+  // flammable mixtures with oxygen in process vapour
+  for (const l of fs.links) {
+    const s = sol.streams[l.id]; if (!s || totN(s) <= 0) continue;
+    const st = state(s); if (st.V < 0.01 || !(s.n[SI.O2] > 0)) continue;
+    const y = st.y, yo = y[SI.O2]; let fuel = 0, inv = 0;
+    y.forEach((v, i) => { if (SPECIES[i].lfl && v > 0) { fuel += v; inv += v / SPECIES[i].lfl; } });
+    if (fuel <= 0) continue;
+    const lfl = fuel / inv;
+    if (fuel * 100 >= lfl * 0.5 && yo > 0.08 && fs.units[l.to[0]].type !== 'oxid') items.push({ sev: 'fail', unit: '', text: `A pipe carries fuel and oxygen inside the flammable range (${(fuel * 100).toFixed(1)} % fuel, ${(yo * 100).toFixed(0)} % oxygen). One spark and it explodes.` });
+  }
+  const fails = items.filter(i => i.sev === 'fail' || i.sev === 'err').length, warns = items.filter(i => i.sev === 'warn').length;
+  return { items, fails, warns, score: Math.max(0, 100 - 35 * fails - 8 * warns) };
+}
+
+if (typeof module !== 'undefined') module.exports = { UNITS, UTIL, FX, COST, solveFlowsheet, economics, safety, columnCalc, mixAll, C2K, K2C, massFrac };
+
+// ===== Design board missions (optional goals) and starter layouts =====
+const LK = (id, a, b) => ({ id, from: a.split('.'), to: b.split('.') });
+const MISSIONS = [
+  { id: 'free', title: 'Free design', sub: 'Any chemicals, any equipment',
+    brief: `<p>An empty site with every chemical and piece of equipment in the library. Add feeds, react, separate, recycle and sell. The solver balances mass and energy, sizes and prices every unit, and reviews the design for safety.</p><p>Open the chemical handbook to see what reacts with what, and what each chemical is worth.</p>`,
+    units: {}, links: [] },
+  { id: 'pg1', title: 'Glycol solution', sub: 'Reactor design, heat removal, runaway hazards', level: 'Mission 1',
+    brief: `<p>A neighbouring plant buys aqueous propylene glycol for its evaporators. Make it from propylene oxide (PO) and water.</p>
+<dl><dt>Product</dt><dd>At least 2,000 kg/h of propylene glycol (PG) as a solution of at least 15 wt% PG</dd><dt>Purity</dt><dd>PO below 0.01 wt% (100 ppm). PO is toxic and a carcinogen</dd><dt>Feeds</dt><dd>PO and process water from tanks at 1.5 bar and 25 °C. You set the flows</dd><dt>Chemistry</dt><dd>PO + H₂O → PG releases 92 kJ/mol. PO also reacts with PG to make dipropylene glycol (DPG), a less valuable by-product</dd><dt>Watch out</dt><dd>PO boils at 34 °C</dd></dl>`,
+    hints: ['Pump both feeds up to reactor pressure. PO boils at 34 °C, so a reactor near 60 °C needs about 5 bar', 'Use 10 to 20 mol of water per mol of PO. The excess soaks up heat and keeps DPG down', 'An acid catalyst lets the reaction run at 50 to 70 °C, where cooling water can remove the heat', 'One stirred tank leaves some PO unreacted. A small tubular reactor after it finishes the job', 'Fit relief valves on the reactors'],
+    units: {
+      fpo: { type: 'feed', x: 90, y: 200, fixed: 1, edit: ['flow'], cfg: { name: 'PO tank', comp: { PO: 100 }, basis: 'mass', flow: 2000, T: 25, P: 1.5 } },
+      fw: { type: 'feed', x: 90, y: 420, fixed: 1, edit: ['flow'], cfg: { name: 'Process water', comp: { H2O: 100 }, basis: 'mass', flow: 9000, T: 25, P: 1.5 } },
+      prod: { type: 'product', x: 1290, y: 300, fixed: 1, edit: [], cfg: { name: 'Glycol solution to customer', dest: 'sell', sp: 'PG', purity: 15 } } },
+    links: [],
+    spec: { unit: 'prod', sp: 'PG', purity: 15, rate: 2000, maxImp: { PO: 0.01 }, yieldOf: 'PO' },
+    ref: { units: { pa: { type: 'pump', x: 220, y: 210, cfg: { P: 6 } }, pb: { type: 'pump', x: 220, y: 430, cfg: { P: 6 } },
+      r1: { type: 'cstr', x: 520, y: 300, cfg: { V: 15, mode: 'iso', T: 60, P: 5, cat: 'acid', psv: true } },
+      r2: { type: 'pfr', x: 850, y: 300, cfg: { V: 5, mode: 'adiabatic', T: 60, P: 4.5, cat: 'acid', psv: true } } },
+      flows: { fpo: 2000, fw: 9300 },
+      links: [LK('a', 'fpo.out', 'pa.in'), LK('b', 'fw.out', 'pb.in'), LK('c', 'pa.out', 'r1.in'), LK('d', 'pb.out', 'r1.in'), LK('e', 'r1.out', 'r2.in'), LK('f', 'r2.out', 'prod.in')] } },
+  { id: 'pg2', title: 'Pure propylene glycol', sub: 'Separation trains, vacuum distillation, recycle', level: 'Mission 2',
+    brief: `<p>Now make food-grade propylene glycol. Same chemistry, but the customer wants it pure.</p>
+<dl><dt>Product</dt><dd>At least 1,800 kg/h of PG at 99.5 wt% or better</dd><dt>By-product</dt><dd>DPG at 98 wt% sells for about $1.50/kg</dd><dt>Feeds</dt><dd>PO and fresh water at 1.5 bar and 25 °C</dd><dt>Waste</dt><dd>Wastewater costs money to treat, and organics in it cost far more</dd><dt>Watch out</dt><dd>Glycols degrade above about 200 °C</dd></dl>`,
+    hints: ['Start from your Mission 1 reactors', 'Boil the water off first: water is the light key and PG the heavy key', 'Recycle the recovered water to the reactor instead of buying fresh. Purge a little so impurities cannot build up', 'Separate PG from DPG in a second column', 'Run the glycol columns under vacuum (0.1 to 0.3 bar) to keep the reboilers below 200 °C'],
+    units: {
+      fpo: { type: 'feed', x: 70, y: 160, fixed: 1, edit: ['flow'], cfg: { name: 'PO tank', comp: { PO: 100 }, basis: 'mass', flow: 2000, T: 25, P: 1.5 } },
+      fw: { type: 'feed', x: 70, y: 330, fixed: 1, edit: ['flow'], cfg: { name: 'Fresh water', comp: { H2O: 100 }, basis: 'mass', flow: 700, T: 25, P: 1.5 } },
+      prod: { type: 'product', x: 1310, y: 200, fixed: 1, edit: [], cfg: { name: 'PG product', dest: 'sell', sp: 'PG', purity: 99.5 } },
+      dpg: { type: 'product', x: 1310, y: 560, fixed: 1, edit: [], cfg: { name: 'DPG by-product', dest: 'sell', sp: 'DPG', purity: 98 } },
+      ww: { type: 'product', x: 1310, y: 740, fixed: 1, edit: [], cfg: { name: 'Wastewater treatment', dest: 'waste' } } },
+    links: [],
+    spec: { unit: 'prod', sp: 'PG', purity: 99.5, rate: 1800, yieldOf: 'PO' },
+    ref: { units: { pa: { type: 'pump', x: 190, y: 170, cfg: { P: 6 } }, pb: { type: 'pump', x: 190, y: 340, cfg: { P: 6 } }, pc: { type: 'pump', x: 250, y: 700, cfg: { P: 6 } },
+      m: { type: 'mixer', x: 320, y: 260, cfg: {} },
+      r1: { type: 'cstr', x: 460, y: 260, cfg: { V: 15, mode: 'iso', T: 60, P: 5, cat: 'acid', psv: true } },
+      r2: { type: 'pfr', x: 650, y: 288, cfg: { V: 5, mode: 'adiabatic', T: 60, P: 4.5, cat: 'acid', psv: true } },
+      c1: { type: 'column', x: 840, y: 360, cfg: { lk: 'H2O', hk: 'PG', rlk: 99.9, rhk: 99.9, Rf: 1.3, P: 0.3, cond: 'total', psv: true } },
+      sp: { type: 'splitter', x: 960, y: 700, cfg: { frac: 3 } },
+      c2: { type: 'column', x: 1110, y: 380, cfg: { lk: 'PG', hk: 'DPG', rlk: 99.5, rhk: 99.5, Rf: 1.3, P: 0.1, cond: 'total', psv: true } } },
+      flows: { fpo: 2000, fw: 700 },
+      links: [LK('a', 'fpo.out', 'pa.in'), LK('b', 'fw.out', 'pb.in'), LK('c', 'pa.out', 'm.in'), LK('d', 'pb.out', 'm.in'), LK('e', 'm.out', 'r1.in'), LK('f', 'r1.out', 'r2.in'), LK('g', 'r2.out', 'c1.in'),
+        LK('h', 'c1.dist', 'sp.in'), LK('i', 'sp.out2', 'ww.in'), LK('j', 'sp.out1', 'pc.in'), LK('k', 'pc.out', 'm.in'), LK('l', 'c1.bott', 'c2.in'), LK('n', 'c2.dist', 'prod.in'), LK('o', 'c2.bott', 'dpg.in')] } },
+  { id: 'hda', title: 'Benzene from toluene', sub: 'Gas recycle, purge, furnaces, heat integration', level: 'Mission 3',
+    brief: `<p>Turn toluene into benzene by hydrodealkylation, the classic process design problem.</p>
+<dl><dt>Product</dt><dd>At least 8,000 kg/h of benzene at 99.5 wt% or better</dd><dt>Feeds</dt><dd>Toluene at 1.5 bar. Hydrogen (95 mol% H₂, 5 % methane) at 36 bar</dd><dt>Chemistry</dt><dd>C₇H₈ + H₂ → C₆H₆ + CH₄ in the gas phase at 600 to 700 °C and about 35 bar, with no catalyst. Benzene also slowly turns into biphenyl and hydrogen</dd><dt>Outlets</dt><dd>Fuel gas and heavy fuel are worth their heating value</dd><dt>Watch out</dt><dd>Above about 700 °C the aromatics crack and coke the reactor. Benzene is a carcinogen</dd></dl>`,
+    hints: ['Keep at least 5 mol of hydrogen per mol of aromatics at the reactor inlet, using a recycle gas loop with a compressor', 'Methane is made by the reaction and comes in with the hydrogen. Purge part of the recycle gas or it builds up forever', 'Heat the reactor feed with the hot reactor effluent first. A furnace then only has to top it up', 'Cool the effluent and split gas from liquid in a flash drum near 38 °C', 'Distil out dissolved gases, then benzene, then recycle the toluene and send biphenyl to fuel', 'Stop at about 75 % conversion per pass. Pushing harder turns benzene into biphenyl'],
+    units: {
+      ftol: { type: 'feed', x: 70, y: 140, fixed: 1, edit: ['flow'], cfg: { name: 'Toluene', comp: { TOL: 100 }, basis: 'mass', flow: 11057, T: 25, P: 1.5 } },
+      fh2: { type: 'feed', x: 70, y: 330, fixed: 1, edit: ['flow'], cfg: { name: 'Hydrogen', comp: { H2: 95, CH4: 5 }, basis: 'mole', flow: 520, T: 25, P: 36 } },
+      bz: { type: 'product', x: 1320, y: 420, fixed: 1, edit: [], cfg: { name: 'Benzene product', dest: 'sell', sp: 'BEN', purity: 99.5 } },
+      fg: { type: 'product', x: 1320, y: 250, fixed: 1, edit: [], cfg: { name: 'Fuel gas', dest: 'fuel' } },
+      hv: { type: 'product', x: 1320, y: 740, fixed: 1, edit: [], cfg: { name: 'Heavy fuel', dest: 'fuel' } } },
+    links: [],
+    spec: { unit: 'bz', sp: 'BEN', purity: 99.5, rate: 8000, yieldOf: 'TOL' },
+    ref: { units: {
+      p1: { type: 'pump', x: 190, y: 150, cfg: { P: 36 } }, m1: { type: 'mixer', x: 310, y: 320, cfg: {} },
+      fe: { type: 'hx', x: 440, y: 320, cfg: { Tc: 500 } }, fur: { type: 'heater', x: 580, y: 320, cfg: { T: 630 } },
+      r: { type: 'pfr', x: 760, y: 320, cfg: { V: 45, mode: 'adiabatic', T: 650, P: 35, cat: '', psv: true } },
+      cl: { type: 'heater', x: 440, y: 480, cfg: { T: 38 } }, f1: { type: 'flash', x: 640, y: 540, cfg: { mode: 'TP', T: 38, P: 33, psv: true } },
+      sp: { type: 'splitter', x: 760, y: 140, cfg: { frac: 12 } }, k1: { type: 'comp', x: 900, y: 140, cfg: { P: 36 } },
+      c1: { type: 'column', x: 850, y: 560, cfg: { lk: 'CH4', hk: 'BEN', rlk: 99.9, rhk: 99.9, Rf: 1.3, P: 10, cond: 'partial', psv: true } },
+      c2: { type: 'column', x: 1020, y: 560, cfg: { lk: 'BEN', hk: 'TOL', rlk: 99.5, rhk: 99.5, Rf: 1.3, P: 1.5, cond: 'total', psv: true } },
+      c3: { type: 'column', x: 1190, y: 600, cfg: { lk: 'TOL', hk: 'BIP', rlk: 99.5, rhk: 99.5, Rf: 1.3, P: 1.5, cond: 'total', psv: true } },
+      p2: { type: 'pump', x: 1300, y: 300, cfg: { P: 36 } } },
+      flows: { ftol: 11057, fh2: 230 * (0.95 * 2.016 + 0.05 * 16.043) },
+      links: [LK('a', 'ftol.out', 'p1.in'), LK('b', 'p1.out', 'm1.in'), LK('c', 'fh2.out', 'm1.in'), LK('d', 'm1.out', 'fe.cin'), LK('e', 'fe.cout', 'fur.in'), LK('f', 'fur.out', 'r.in'),
+        LK('g', 'r.out', 'fe.hin'), LK('h', 'fe.hout', 'cl.in'), LK('i', 'cl.out', 'f1.in'), LK('j', 'f1.vap', 'sp.in'), LK('k', 'sp.out2', 'fg.in'), LK('l', 'sp.out1', 'k1.in'), LK('m', 'k1.out', 'm1.in'),
+        LK('n', 'f1.liq', 'c1.in'), LK('o', 'c1.dist', 'fg.in'), LK('q', 'c1.bott', 'c2.in'), LK('r', 'c2.dist', 'bz.in'), LK('s', 'c2.bott', 'c3.in'), LK('t', 'c3.dist', 'p2.in'), LK('u', 'p2.out', 'm1.in'), LK('v', 'c3.bott', 'hv.in')] } },
+];
+
+// Build the full flowsheet of a mission's reference design
+function refSheet(m) {
+  const fs = { units: JSON.parse(JSON.stringify(m.units)), links: m.ref.links.map(l => ({ ...l })) };
+  for (const id in m.ref.units) fs.units[id] = JSON.parse(JSON.stringify(m.ref.units[id]));
+  for (const id in m.ref.flows) fs.units[id].cfg.flow = m.ref.flows[id];
+  return fs;
+}
+
+// Score a solved flowsheet against a mission
+function missionScore(m, fs, sol, eco, saf, refEco, refYield) {
+  const sp = m.spec, r = sol.units[sp.unit], s = r && r.inS, find = [];
+  const mass = s ? massOf(s) : 0, i = SI[sp.sp], made = s ? s.n[i] * SPECIES[i].mw : 0, pur = mass > 0 ? made / mass * 100 : 0;
+  let specOK = sol.converged && pur >= sp.purity && made >= sp.rate;
+  for (const k in (sp.maxImp || {})) { const w = mass > 0 ? s.n[SI[k]] * SPECIES[SI[k]].mw / mass * 100 : 0; if (w > sp.maxImp[k]) { specOK = false; find.push(['bad', `${SPECIES[SI[k]].name} in the product is ${w.toFixed(3)} wt%, above the ${sp.maxImp[k]} wt% limit.`]); } }
+  if (!sol.converged) find.push(['bad', 'The flowsheet did not converge.']);
+  find.push([made >= sp.rate ? 'good' : 'bad', `Made ${Math.round(made).toLocaleString('en-US')} kg/h of ${SPECIES[i].name.toLowerCase()} (target ${sp.rate.toLocaleString('en-US')}).`]);
+  find.push([pur >= sp.purity ? 'good' : 'bad', `Product purity ${pur.toFixed(2)} wt% (target ${sp.purity}).`]);
+  const feedRaw = Object.keys(fs.units).filter(id => fs.units[id].type === 'feed').reduce((a, id) => { const o = sol.units[id] && sol.units[id].outs.out; return a + (o ? o.n[SI[sp.yieldOf]] * SPECIES[SI[sp.yieldOf]].mw : 0); }, 0);
+  const yld = feedRaw > 0 ? made / feedRaw : 0;
+  const S = saf.score;
+  const E = Math.max(0, Math.min(100, 82 + 18 * (eco.npv - refEco.npv) / Math.max(Math.abs(refEco.npv), 1e6)));
+  const Y = refYield > 0 ? Math.max(0, Math.min(100, 100 * yld / refYield)) : 0;
+  const fails = saf.items.filter(x => x.sev === 'fail' || x.sev === 'err').length;
+  const pass = specOK && fails === 0;
+  const total = Math.round(0.4 * S + 0.35 * E + 0.25 * Y);
+  return { pass, specOK, S: Math.round(S), E: Math.round(E), Y: Math.round(Y), total, stars: !pass ? 0 : total >= 93 ? 3 : total >= 80 ? 2 : 1, yld, find, made, pur };
+}
+
+if (typeof module !== 'undefined') module.exports = { MISSIONS, refSheet, missionScore };
+
+// ===== Open design board: free-form process flowsheets with chemistry =====
+return (() => {
+  const $ = id => document.getElementById(id);
+  let isOpen = false, M = MISSIONS[0], FS = null, sel = null, armed = null, sol = null, eco = null, saf = null, drag = null, tab = 'streams', timer = null;
+  const refCache = {};
+  const si = () => units === 'si';
+
+  // ---------- units ----------
+  const nf = (v, d = 0) => (+v).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+  const fT = K => si() ? `${nf(K - 273.15)} °C` : `${nf((K - 273.15) * 1.8 + 32)} °F`;
+  const fP = b => si() ? `${nf(b, b < 10 ? 2 : 1)} bar` : `${nf(b * 14.504, 1)} psia`;
+  const fM = m => si() ? `${nf(m, m < 10 ? 1 : 0)} kg/h` : `${nf(m * 2.2046, m < 10 ? 1 : 0)} lb/h`;
+  const fQ = kW => si() ? (Math.abs(kW) >= 1000 ? `${nf(kW / 1000, 2)} MW` : `${nf(kW, Math.abs(kW) < 10 ? 1 : 0)} kW`) : `${nf(kW * 3412.14 / 1e6, 2)} MMBtu/h`;
+  const fV = v => si() ? `${nf(v, 1)} m³` : `${nf(v * 35.315)} ft³`;
+  const CONV = { T: [c => si() ? c : c * 1.8 + 32, v => si() ? v : (v - 32) / 1.8, () => si() ? '°C' : '°F'], P: [b => si() ? b : b * 14.504, v => si() ? v : v / 14.504, () => si() ? 'bar abs' : 'psia'],
+    M: [m => si() ? m : m * 2.2046, v => si() ? v : v / 2.2046, () => si() ? 'kg/h' : 'lb/h'], V: [m => si() ? m : m * 35.315, v => si() ? v : v / 35.315, () => si() ? 'm³' : 'ft³'],
+    pct: [v => v, v => v, () => '%'], num: [v => v, v => v, () => ''], price: [v => v, v => v, () => '$/kg'] };
+  const rnd = v => Math.round(v * 1000) / 1000;
+  const money = v => (v < 0 ? '−$' : '$') + Math.round(Math.abs(v)).toLocaleString('en-US');
+
+  // ---------- equipment shapes ----------
+  const PN = { in: 'in', out: 'out', hin: 'hot in', hout: 'hot out', cin: 'cold in', cout: 'cold out', vap: 'vapour', liq: 'liquid', dist: 'distillate', bott: 'bottoms', out1: 'main', out2: 'split' };
+  const SH = {
+    feed: { tag: 'F', note: 'Raw material supply', ports: { out: [36, 0, 'r'] } },
+    product: { tag: 'PR', note: 'Sell, burn, treat or vent', ports: { in: [-36, 0, 'l'] } },
+    pump: { tag: 'P', note: 'Raises liquid pressure', ports: { in: [-22, 6, 'l'], out: [0, -22, 'u'] } },
+    comp: { tag: 'K', note: 'Raises gas pressure', ports: { in: [-24, 0, 'l'], out: [24, 0, 'r'] } },
+    valve: { tag: 'CV', note: 'Lets pressure down', ports: { in: [-20, 0, 'l'], out: [20, 0, 'r'] } },
+    mixer: { tag: 'M', note: 'Joins streams', ports: { in: [-18, 0, 'l'], out: [18, 0, 'r'] } },
+    splitter: { tag: 'S', note: 'Splits a stream, e.g. a purge', ports: { in: [-18, 0, 'l'], out1: [18, 0, 'r'], out2: [0, 18, 'd'] } },
+    heater: { tag: 'E', note: 'Heats or cools with utilities', ports: { in: [-22, 0, 'l'], out: [22, 0, 'r'] } },
+    hx: { tag: 'E', note: 'Hot stream heats cold stream', ports: { hin: [0, -26, 'u'], hout: [0, 26, 'd'], cin: [-26, 0, 'l'], cout: [26, 0, 'r'] } },
+    cstr: { tag: 'R', note: 'Well-mixed liquid reactor with a cooling jacket', ports: { in: [-30, -22, 'l'], out: [30, 28, 'r'] } },
+    pfr: { tag: 'R', note: 'Plug flow: reacts as it travels down the tube', ports: { in: [-62, 0, 'l'], out: [62, 0, 'r'] } },
+    conv: { tag: 'R', note: 'Simple reactor: you set conversion', ports: { in: [-26, -18, 'l'], out: [26, 24, 'r'] } },
+    flash: { tag: 'D', note: 'Separates vapour from liquid', ports: { in: [-22, 0, 'l'], vap: [0, -48, 'u'], liq: [0, 48, 'd'] } },
+    column: { tag: 'C', note: 'Distillation by boiling point', ports: { in: [-20, 10, 'l'], dist: [42, -82, 'r'], bott: [42, 96, 'r'] } },
+    oxid: { tag: 'TO', note: 'Burns waste gas safely', ports: { in: [-30, 10, 'l'], out: [0, -40, 'u'] } },
+  };
+  const ORDER = ['feed', 'product', 'pump', 'comp', 'valve', 'mixer', 'splitter', 'heater', 'hx', 'cstr', 'pfr', 'conv', 'flash', 'column', 'oxid'];
+  const DIR = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] };
+
+  function shape(t, x, y, u, r) {
+    const s = 'class="sym"';
+    switch (t) {
+      case 'feed': case 'product': return `<path ${s} d="M${x - 34} ${y - 16}H${x + 20}L${x + 34} ${y}L${x + 20} ${y + 16}H${x - 34}Z"/>`;
+      case 'pump': return `<circle ${s} cx="${x}" cy="${y}" r="20"/><path ${s} d="M${x - 14} ${y + 26}H${x + 14}L${x + 8} ${y + 16}H${x - 8}Z"/><path d="M${x} ${y - 20}L${x + 20} ${y}" stroke="var(--line)" stroke-width="2"/>`;
+      case 'comp': return `<path ${s} d="M${x - 22} ${y - 22}L${x + 22} ${y - 11}V${y + 11}L${x - 22} ${y + 22}Z"/>`;
+      case 'valve': return `<path ${s} d="M${x - 18} ${y - 11}L${x + 18} ${y + 11}V${y - 11}L${x - 18} ${y + 11}Z"/>`;
+      case 'mixer': return `<path ${s} d="M${x - 16} ${y - 16}L${x + 16} ${y}L${x - 16} ${y + 16}Z"/>`;
+      case 'splitter': return `<path ${s} d="M${x - 16} ${y}L${x + 16} ${y - 16}V${y + 16}Z"/>`;
+      case 'heater': { const hot = r && r.duty > 0, cold = r && r.duty < 0; return `<circle ${s} cx="${x}" cy="${y}" r="20" style="${hot ? 'stroke:var(--red)' : cold ? 'stroke:var(--water)' : ''}"/><path d="M${x - 20} ${y + 8}L${x - 8} ${y - 8}L${x} ${y + 8}L${x + 8} ${y - 8}L${x + 20} ${y + 8}" fill="none" stroke="var(--line)" stroke-width="1.6"/>`; }
+      case 'hx': return `<circle ${s} cx="${x}" cy="${y}" r="24"/><path d="M${x} ${y - 24}V${y - 8}L${x - 12} ${y}L${x + 12} ${y + 2}L${x} ${y + 10}V${y + 24}" fill="none" stroke="var(--line)" stroke-width="1.6"/>`;
+      case 'cstr': return `<rect ${s} x="${x - 28}" y="${y - 36}" width="56" height="76" rx="16"/><path d="M${x} ${y - 50}V${y + 18}M${x - 14} ${y + 18}H${x + 14}" stroke="var(--line)" stroke-width="2"/><rect ${s} x="${x - 8}" y="${y - 58}" width="16" height="10"/>`;
+      case 'pfr': return `<rect ${s} x="${x - 60}" y="${y - 15}" width="120" height="30" rx="14"/><path d="M${x - 40} ${y - 15}V${y + 15}M${x - 20} ${y - 15}V${y + 15}M${x} ${y - 15}V${y + 15}M${x + 20} ${y - 15}V${y + 15}M${x + 40} ${y - 15}V${y + 15}" stroke="var(--grid)" stroke-width="2"/>`;
+      case 'conv': return `<rect ${s} x="${x - 24}" y="${y - 32}" width="48" height="66" rx="14"/><text x="${x}" y="${y + 5}" text-anchor="middle" style="font-size:12px;font-weight:600">X %</text>`;
+      case 'flash': return `<rect ${s} x="${x - 20}" y="${y - 46}" width="40" height="92" rx="18"/><path d="M${x - 20} ${y + 10}H${x + 20}" stroke="var(--water)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+      case 'column': { let tr = ''; for (let k = -60; k <= 70; k += 16) tr += `M${x - 20} ${y + k}H${x + 20}`; return `<rect ${s} x="${x - 20}" y="${y - 88}" width="40" height="180" rx="18"/><path d="${tr}" stroke="var(--grid)" stroke-width="1.5"/><circle ${s} cx="${x + 34}" cy="${y - 104}" r="9"/><path d="M${x} ${y - 88}V${y - 104}H${x + 25}M${x + 34} ${y - 95}V${y - 82}H${x + 42}" fill="none" stroke="var(--line)" stroke-width="1.6"/><circle ${s} cx="${x + 34}" cy="${y + 112}" r="9"/><path d="M${x} ${y + 92}V${y + 112}H${x + 25}M${x + 34} ${y + 103}V${y + 96}H${x + 42}" fill="none" stroke="var(--line)" stroke-width="1.6"/>`; }
+      case 'oxid': return `<rect ${s} x="${x - 28}" y="${y - 22}" width="56" height="50" rx="6"/><path d="M${x - 6} ${y - 22}V${y - 40}H${x + 6}V${y - 22}" class="sym"/><path d="M${x} ${y + 18}C${x - 14} ${y + 8} ${x - 6} ${y - 2} ${x} ${y - 10}C${x + 6} ${y - 2} ${x + 14} ${y + 8} ${x} ${y + 18}Z" fill="var(--warn)" stroke="none"/>`;
+    }
+    return '';
+  }
+  function iconOf(t) {
+    const sc = { column: 0.2, pfr: 0.3, flash: 0.36, cstr: 0.42, feed: 0.5, product: 0.5, oxid: 0.5, conv: 0.5 }[t] || 0.75;
+    return `<svg width="40" height="40" viewBox="-30 -30 60 60" aria-hidden="true"><g transform="scale(${sc})">${shape(t, 0, 0)}</g></svg>`;
+  }
+
+  // ---------- state ----------
+  const store = () => 'pp-board-' + M.id;
+  function fresh() { return { units: JSON.parse(JSON.stringify(M.units)), links: JSON.parse(JSON.stringify(M.links)), next: 1 }; }
+  function loadFS() { try { const j = JSON.parse(localStorage.getItem(store())); if (j && j.units) { for (const id in M.units) j.units[id] = { ...M.units[id], x: j.units[id] ? j.units[id].x : M.units[id].x, y: j.units[id] ? j.units[id].y : M.units[id].y, cfg: { ...M.units[id].cfg, ...pick(j.units[id] && j.units[id].cfg, M.units[id].edit) } }; FS = j; return; } } catch (e) {} FS = fresh(); }
+  const pick = (o, keys) => { const r = {}; (keys || []).forEach(k => { if (o && o[k] != null) r[k] = o[k]; }); return r; };
+  function fixTags() { for (const id in FS.units) { const u = FS.units[id]; if (!u.tag && u.type !== 'feed' && u.type !== 'product') u.tag = newTag(u.type); } }
+  function save() { fixTags(); try { localStorage.setItem(store(), JSON.stringify(FS)); localStorage.setItem('pp-board-m', M.id); } catch (e) {} }
+  function tagOf(id) {
+    const u = FS.units[id]; if (u.cfg && u.cfg.name) return u.cfg.name;
+    if (u.tag) return u.tag;
+    return id;
+  }
+  function newTag(t) {
+    const p = SH[t].tag, used = new Set(Object.values(FS.units).map(u => u.tag));
+    for (let n = 101; ; n++) if (!used.has(`${p}-${n}`)) return `${p}-${n}`;
+  }
+  function addUnit(t) {
+    const id = 'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e3);
+    const cfg = UNITS[t].def();
+    if (t === 'feed') cfg.name = 'Feed ' + (Object.values(FS.units).filter(u => u.type === 'feed').length + 1);
+    if (t === 'product') { cfg.name = 'Product ' + (Object.values(FS.units).filter(u => u.type === 'product').length + 1); if (M.id !== 'free') cfg.dest = 'fuel'; }
+    // find a free spot near the centre
+    let x = 140, y = 160;
+    find: for (let cx = 140; cx < 1300; cx += 170) for (let cy = 160; cy < 700; cy += 180) { if (!Object.values(FS.units).some(u => Math.abs(u.x - cx) < 120 && Math.abs(u.y - cy) < 120)) { x = cx; y = cy; break find; } }
+    FS.units[id] = { type: t, x, y, tag: newTag(t), cfg };
+    sel = { unit: id }; armed = null; save(); render(); solveSoon();
+  }
+  const portPos = (id, p) => { const u = FS.units[id], d = SH[u.type].ports[p]; return [u.x + d[0], u.y + d[1], d[2]]; };
+  const isOut = (t, p) => UNITS[t].outs.includes(p);
+  function link(a, b) {
+    // a, b: [unit, port]; orient outlet → inlet
+    const ta = FS.units[a[0]].type, tb = FS.units[b[0]].type;
+    let from = a, to = b;
+    if (!isOut(ta, a[1]) && isOut(tb, b[1])) { from = b; to = a; }
+    if (!isOut(FS.units[from[0]].type, from[1]) || isOut(FS.units[to[0]].type, to[1])) return 'Join an outlet (filled dot) to an inlet (open dot).';
+    if (from[0] === to[0]) return 'A unit cannot feed itself directly.';
+    if (FS.links.some(l => l.from[0] === from[0] && l.from[1] === from[1])) return 'That outlet already has a line. Use a splitter to send it two places.';
+    FS.links.push({ id: 's' + (FS.next++), from, to }); save(); solveSoon(); return null;
+  }
+
+  // ---------- drawing ----------
+  function route(l) {
+    const [x1, y1, d1] = portPos(...l.from), [x2, y2, d2] = portPos(...l.to);
+    const a = DIR[d1], b = DIR[d2], sx = x1 + a[0] * 16, sy = y1 + a[1] * 16, ex = x2 + b[0] * 16, ey = y2 + b[1] * 16;
+    let pts;
+    const hA = a[1] === 0, hB = b[1] === 0;
+    if (hA && hB) {
+      const fwd = (d1 === 'r' && ex >= sx) || (d1 === 'l' && ex <= sx);
+      if (fwd) { const mx = (sx + ex) / 2; pts = [[sx, sy], [mx, sy], [mx, ey], [ex, ey]]; }
+      else { const lane = Math.min(sy, ey) - 60; pts = [[sx, sy], [sx, lane], [ex, lane], [ex, ey]]; }
+    } else if (hA && !hB) {
+      pts = (d2 === 'u' && ey < sy) || (d2 === 'd' && ey > sy) ? [[sx, sy], [sx, ey], [ex, ey]] : [[sx, sy], [ex, sy], [ex, ey]];
+    } else if (!hA && hB) {
+      pts = (d1 === 'u' && ey < sy) || (d1 === 'd' && ey > sy) ? [[sx, sy], [sx, ey], [ex, ey]] : [[sx, sy], [ex, sy], [ex, ey]];
+    } else { const my = (sy + ey) / 2; pts = [[sx, sy], [sx, my], [ex, my], [ex, ey]]; }
+    const all = [[x1, y1], ...pts, [x2, y2]];
+    // label on the longest segment
+    let best = 0, lx = sx, ly = sy;
+    for (let i = 0; i < all.length - 1; i++) { const L = Math.abs(all[i + 1][0] - all[i][0]) + Math.abs(all[i + 1][1] - all[i][1]); if (L > best) { best = L; lx = (all[i][0] + all[i + 1][0]) / 2; ly = (all[i][1] + all[i + 1][1]) / 2; } }
+    return { d: 'M' + all.map(p => p.join(' ')).join('L'), lx, ly };
+  }
+  let NUM = {};
+  const numOf = id => NUM[id] || '?';
+  function render() {
+    if (!isOpen) return;
+    NUM = Object.fromEntries(FS.links.map((l, i) => [l.id, i + 1]));
+    const svg = $('bcv');
+    let h = `<defs><pattern id="bgr" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--grid)"/></pattern><marker id="bar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs><rect width="1400" height="800" fill="url(#bgr)"/>`;
+    FS.links.forEach(l => {
+      if (!FS.units[l.from[0]] || !FS.units[l.to[0]]) return;
+      const r = route(l), s = sol && sol.streams[l.id], st = s && totN(s) > 0 ? state(s) : null;
+      const col = !st ? 'var(--line)' : st.V > 0.99 ? 'var(--gas)' : st.V < 0.01 ? 'var(--water)' : 'var(--mix)';
+      const on = sel && sel.link === l.id;
+      h += `<g class="blk${on ? ' sel' : ''}" data-link="${l.id}"><path d="${r.d}" class="edge-hit"/><path d="${r.d}" fill="none" stroke="${col}" stroke-width="${on ? 4 : 2.5}" marker-end="url(#bar)"/>
+        <g class="snum"><rect x="${r.lx - 15}" y="${r.ly - 10}" width="30" height="20" rx="10" fill="var(--paper)" stroke="${col}" stroke-width="1.5"/><text x="${r.lx}" y="${r.ly + 4}" text-anchor="middle" style="font-size:12px;font-weight:600">${numOf(l.id)}</text></g>
+        ${st && (on || $('bLbl').checked) ? `<text class="small" x="${r.lx + 18}" y="${r.ly - 4}">${fT(s.T)} · ${fP(s.P)}</text><text class="small" x="${r.lx + 18}" y="${r.ly + 9}">${fM(st.mass)}</text>` : ''}</g>`;
+    });
+    for (const id in FS.units) {
+      const u = FS.units[id], d = SH[u.type], r = sol && sol.units[id], on = sel && sel.unit === id;
+      const bad = r && r.warns && r.warns.some(w => w[0] === 'fail' || w[0] === 'err'), warn = r && r.warns && r.warns.some(w => w[0] === 'warn');
+      h += `<g class="bu${on ? ' sel' : ''}" data-unit="${id}">${shape(u.type, u.x, u.y, u, r)}`;
+      const lab = u.type === 'feed' || u.type === 'product' ? u.cfg.name : u.tag;
+      const side = { hx: [34, 34], flash: [28, 30], splitter: [0, -26] }[u.type];
+      const lx = side ? u.x + side[0] : u.x, ly = side ? u.y + side[1] : u.y + ({ column: 132, cstr: 56, conv: 50, pump: 44, oxid: 44, pfr: 32 }[u.type] || 32), anc = side && side[0] ? 'start' : 'middle';
+      const lyy = u.type === 'splitter' ? ly - 14 : ly;
+      h += `<text class="tag" x="${lx}" y="${lyy}" text-anchor="${anc}">${esc(lab)}</text>`;
+      if (r && r.size && u.type !== 'feed' && u.type !== 'product') { const ss = shortSize(u, r); if (ss) h += `<text class="small" x="${lx}" y="${lyy + 15}" text-anchor="${anc}">${esc(ss)}</text>`; }
+      if (u.type === 'feed' && r && r.outs.out) h += `<text class="small" x="${lx}" y="${ly + 15}" text-anchor="middle">${fM(massOf(r.outs.out))}</text>`;
+      if (bad || warn) h += `<circle cx="${u.x + 26}" cy="${u.y - 26}" r="9" fill="${bad ? 'var(--red)' : 'var(--warn)'}"/><text x="${u.x + 26}" y="${u.y - 22}" text-anchor="middle" style="font-size:12px;font-weight:700;fill:#fff">!</text>`;
+      for (const p in d.ports) {
+        const [px, py] = [u.x + d.ports[p][0], u.y + d.ports[p][1]], out = isOut(u.type, p), used = FS.links.some(l => (out ? l.from : l.to)[0] === id && (out ? l.from : l.to)[1] === p);
+        const arm = armed && armed[0] === id && armed[1] === p;
+        h += `<circle class="port${out ? ' outp' : ''}${arm ? ' armed' : ''}" data-port="${id}|${p}" cx="${px}" cy="${py}" r="${used ? 5 : 7}"><title>${esc(lab)} ${PN[p]}</title></circle>`;
+        if (Object.keys(d.ports).length > 2 || (on && !used)) h += `<text class="plbl" x="${px + (d.ports[p][2] === 'l' ? -8 : 8)}" y="${py + (d.ports[p][2] === 'u' ? -9 : d.ports[p][2] === 'd' ? 16 : -8)}" text-anchor="${d.ports[p][2] === 'l' ? 'end' : 'start'}">${PN[p]}</text>`;
+      }
+      h += '</g>';
+    }
+    svg.innerHTML = h;
+    renderInsp(); renderTab(); renderHints(); renderStat();
+  }
+  function shortSize(u, r) {
+    if (u.type === 'column') return `${r.trays} trays`;
+    if (u.type === 'heater') return `${r.duty >= 0 ? '+' : ''}${fQ(r.duty || 0)}`;
+    if (u.type === 'hx') return fQ(r.duty || 0);
+    if (u.type === 'pump' || u.type === 'comp') return fQ(r.power || 0);
+    if (u.type === 'cstr' || u.type === 'pfr') return `${fV(u.cfg.V)}, ${fT(r.T || T0)}`;
+    return '';
+  }
+
+  // ---------- inspector ----------
+  const SEL = {
+    basis: [['mass', 'Mass %'], ['mole', 'Mole %']], dest: [['sell', 'Sell it'], ['fuel', 'Burn it as fuel'], ['waste', 'Send to waste treatment'], ['vent', 'Vent to atmosphere']],
+    mode: [['iso', 'Held at a set temperature'], ['adiabatic', 'Adiabatic, no cooling']], cat: [['', 'None'], ['acid', 'Acid catalyst']], fmode: [['TP', 'Set temperature and pressure'], ['adiab', 'Adiabatic at set pressure']], cond: [['total', 'Total, liquid distillate'], ['partial', 'Partial, vapour distillate']],
+  };
+  const FIELDS = {
+    feed: [['flow', 'Mass flow', 'M'], ['T', 'Temperature', 'T'], ['P', 'Pressure', 'P'], ['basis', 'Composition basis', 'basis']],
+    product: [['dest', 'Destination', 'dest'], ['sp', 'Sell as', 'sp', c => c.dest === 'sell'], ['purity', 'Minimum purity, wt%', 'pct', c => c.dest === 'sell']],
+    pump: [['P', 'Outlet pressure', 'P']], comp: [['P', 'Outlet pressure', 'P']], valve: [['P', 'Outlet pressure', 'P']],
+    mixer: [], splitter: [['frac', 'Fraction to the split outlet, %', 'pct']],
+    heater: [['T', 'Outlet temperature', 'T']], hx: [['Tc', 'Cold side outlet temperature', 'T']],
+    cstr: [['V', 'Volume', 'V'], ['mode', 'Temperature control', 'mode'], ['T', 'Reactor temperature', 'T', c => c.mode === 'iso'], ['P', 'Pressure', 'P'], ['cat', 'Catalyst', 'cat'], ['psv', 'Relief valve fitted', 'chk']],
+    pfr: [['V', 'Volume', 'V'], ['mode', 'Temperature control', 'mode'], ['T', 'Wall temperature', 'T', c => c.mode === 'iso'], ['P', 'Pressure', 'P'], ['cat', 'Catalyst', 'cat'], ['psv', 'Relief valve fitted', 'chk']],
+    conv: [['rxn', 'Reaction', 'rxn'], ['X', 'Conversion of the limiting reactant, %', 'pct'], ['mode', 'Temperature control', 'mode'], ['T', 'Temperature', 'T', c => c.mode === 'iso'], ['P', 'Pressure', 'P'], ['psv', 'Relief valve fitted', 'chk']],
+    flash: [['mode', 'Operation', 'fmode'], ['T', 'Temperature', 'T', c => c.mode === 'TP'], ['P', 'Pressure', 'P'], ['psv', 'Relief valve fitted', 'chk']],
+    column: [['lk', 'Light key, goes up', 'sp'], ['hk', 'Heavy key, goes down', 'sp'], ['rlk', 'Light key recovered at the top, %', 'pct'], ['rhk', 'Heavy key recovered at the bottom, %', 'pct'], ['Rf', 'Reflux as a multiple of the minimum', 'num'], ['P', 'Column pressure', 'P'], ['cond', 'Condenser', 'cond'], ['psv', 'Relief valve fitted', 'chk']],
+    oxid: [],
+  };
+  function fieldH(u, id, [k, label, kind, show]) {
+    const c = u.cfg, lock = u.fixed && !(u.edit || []).includes(k);
+    if (show && !show(c)) return '';
+    const dis = lock ? 'disabled' : '';
+    if (kind === 'chk') return `<label class="opt ${c[k] ? 'on' : ''}"><input type="checkbox" data-f="${k}" data-kind="chk" ${c[k] ? 'checked' : ''} ${dis}><span>${label}</span><span class="muted">${k === 'psv' ? money(COST.psv()) : ''}</span></label>`;
+    if (SEL[kind]) return `<label for="bf-${k}">${label}</label><select id="bf-${k}" data-f="${k}" data-kind="sel" ${dis}>${SEL[kind].map(([v, l]) => `<option value="${v}" ${String(c[k] || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    if (kind === 'sp') {
+      return `<label for="bf-${k}">${label}</label><select id="bf-${k}" data-f="${k}" data-kind="sel" ${dis}>${SPECIES.map(s => `<option value="${s.id}" ${c[k] === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}</select>`;
+    }
+    if (kind === 'rxn') return `<label for="bf-${k}">${label}</label><select id="bf-${k}" data-f="${k}" data-kind="sel" ${dis}>${REACTIONS.map(r => `<option value="${r.id}" ${c[k] === r.id ? 'selected' : ''}>${r.eq}</option>`).join('')}</select>`;
+    const cv = CONV[kind] || CONV.num;
+    return `<label for="bf-${k}">${label}${cv[2]() ? ` (${cv[2]()})` : ''}</label><input id="bf-${k}" type="number" step="any" data-f="${k}" data-kind="${kind}" value="${c[k] == null || c[k] === '' ? '' : rnd(cv[0](c[k]))}" ${dis}>`;
+  }
+  function compH(u) {
+    const c = u.cfg, lock = u.fixed;
+    const rows = Object.keys(c.comp).map(k => `<tr><td>${SPECIES[SI[k]].name}</td><td style="width:90px"><input type="number" step="any" min="0" data-comp="${k}" value="${c.comp[k]}" ${lock ? 'disabled' : ''} aria-label="${SPECIES[SI[k]].name} ${c.basis === 'mole' ? 'mole' : 'mass'} percent"></td>${lock ? '' : `<td style="width:36px"><button class="x" data-uncomp="${k}" aria-label="Remove ${SPECIES[SI[k]].name}">×</button></td>`}</tr>`).join('');
+    return `<label>Composition, ${c.basis === 'mole' ? 'mole' : 'mass'} %</label><table class="comp">${rows}</table>${lock ? '' : `<select data-addcomp="1" aria-label="Add a chemical"><option value="">Add a chemical…</option>${SPECIES.filter(s => c.comp[s.id] == null).map(s => `<option value="${s.id}">${s.name}</option>`).join('')}</select>`}
+      ${lock ? '' : `<label for="bf-price">Price override, $/kg (blank for market price)</label><input id="bf-price" type="number" step="any" data-f="price" data-kind="price" value="${c.price == null ? '' : c.price}">`}`;
+  }
+  function streamH(s, title) {
+    if (!s || totN(s) <= 0) return `<p class="muted">No flow${title ? '' : ' yet'}.</p>`;
+    const st = state(s), m = st.mass;
+    const rows = s.n.map((v, i) => v > 1e-9 ? [i, v] : null).filter(Boolean).sort((a, b) => b[1] * SPECIES[b[0]].mw - a[1] * SPECIES[a[0]].mw)
+      .map(([i, v]) => `<tr><td>${SPECIES[i].name}</td><td class="n">${fM(v * SPECIES[i].mw)}</td><td class="n">${nf(v * SPECIES[i].mw / m * 100, v * SPECIES[i].mw / m < 0.001 ? 4 : 2)}</td><td class="n">${nf(v / st.N * 100, 2)}</td></tr>`).join('');
+    return `<table><tr><td>Temperature</td><td class="n">${fT(s.T)}</td></tr><tr><td>Pressure</td><td class="n">${fP(s.P)}</td></tr><tr><td>Vapour fraction</td><td class="n">${nf(st.V * 100, 1)} %</td></tr><tr><td>Total flow</td><td class="n">${fM(m)}</td></tr></table>
+      <table style="margin-top:8px"><tr><th>Chemical</th><th class="n">Flow</th><th class="n">wt%</th><th class="n">mol%</th></tr>${rows}</table>`;
+  }
+  function connH(id) {
+    const u = FS.units[id], d = SH[u.type]; let h = '<h3 class="bh">Connections</h3>';
+    for (const p of UNITS[u.type].ins) {
+      const ls = FS.links.filter(l => l.to[0] === id && l.to[1] === p);
+      h += `<div class="conn"><span class="cname"><i class="dot"></i>${PN[p]}</span><span>${ls.map(l => `<span class="chip">from ${esc(tagOf(l.from[0]))} ${PN[l.from[1]]}<button class="x" data-unlink="${l.id}" aria-label="Disconnect">×</button></span>`).join('') || '<span class="muted">nothing yet</span>'}</span></div>`;
+    }
+    for (const p of UNITS[u.type].outs) {
+      const l = FS.links.find(l => l.from[0] === id && l.from[1] === p);
+      const opts = Object.keys(FS.units).filter(k => k !== id).flatMap(k => UNITS[FS.units[k].type].ins.map(q => `<option value="${k}|${q}">${esc(tagOf(k))}: ${PN[q]}</option>`)).join('');
+      h += `<div class="conn"><span class="cname"><i class="dot" style="background:var(--water)"></i>${PN[p]}</span><span>${l ? `<span class="chip">to ${esc(tagOf(l.to[0]))} ${PN[l.to[1]]}<button class="x" data-unlink="${l.id}" aria-label="Disconnect">×</button></span>` : `<select data-connect="${id}|${p}" aria-label="Send ${PN[p]} to"><option value="">Send to…</option>${opts}</select>`}</span></div>`;
+    }
+    return h;
+  }
+  const SEV = { err: 'e', fail: 'e', warn: 'w', info: '' };
+  function renderInsp() {
+    let h = '';
+    if (sel && sel.unit && FS.units[sel.unit]) {
+      const id = sel.unit, u = FS.units[id], r = sol && sol.units[id];
+      const nm = u.type === 'feed' || u.type === 'product' ? `<label for="bf-name">Name</label><input id="bf-name" data-f="name" data-kind="text" value="${esc(u.cfg.name || '')}" ${u.fixed ? 'disabled' : ''}>` : '';
+      h += `<h2>${esc(u.type === 'feed' || u.type === 'product' ? (u.cfg.name || '') : u.tag)} · ${UNITS[u.type].name}</h2><p class="muted" style="margin-top:0">${SH[u.type].note}</p>${nm}`;
+      h += FIELDS[u.type].map(f => fieldH(u, id, f)).join('');
+      if (u.type === 'feed') h += compH(u);
+      h += connH(id);
+      if (r) {
+        h += '<h3 class="bh">Results</h3><table>';
+        if (u.type === 'feed' && r.outs.out) { const s = r.outs.out; const pr = u.cfg.price != null && u.cfg.price !== '' ? +u.cfg.price : s.n.reduce((a, v, i) => a + v * SPECIES[i].mw * SPECIES[i].price, 0) / Math.max(1e-9, massOf(s)); h += `<tr><td>Cost</td><td class="n">$${nf(pr, 3)}/kg · ${money(massOf(s) * pr * FX.HRS)}/yr</td></tr>`; }
+        if (u.type === 'product' && r.inS) { const e = eco && eco.prod.find(p => p.id === id); h += `<tr><td>Flow</td><td class="n">${fM(massOf(r.inS))}</td></tr>${e ? `<tr><td>${SPECIES[SI[e.sp]].name}</td><td class="n">${nf(e.purity, 2)} wt% ${e.spec ? '✓' : '✗ off spec, burned as fuel'}</td></tr>` : ''}`; }
+        if (r.size) h += `<tr><td>Size</td><td class="n">${esc(r.size)}</td></tr>`;
+        if (r.duty) h += `<tr><td>${r.duty > 0 ? 'Heat added' : 'Heat removed'}</td><td class="n">${fQ(Math.abs(r.duty))}</td></tr>`;
+        if (r.Qc) h += `<tr><td>Condenser</td><td class="n">${fQ(r.Qc)}</td></tr><tr><td>Reboiler</td><td class="n">${fQ(r.Qr)}</td></tr>`;
+        if (r.power) h += `<tr><td>Power</td><td class="n">${fQ(r.power)}</td></tr>`;
+        (r.util || []).forEach(([k, kW]) => { if (kW > 0.5) h += `<tr><td>${UTIL[k].name}</td><td class="n">${money(kW * FX.HRS * 3.6e-3 * UTIL[k].price)}/yr</td></tr>`; });
+        if (r.mtsr && r.mtsr.dT > 1) h += `<tr><td>Rise if cooling fails</td><td class="n">${nf(r.mtsr.dT)} K</td></tr>`;
+        if (r.capital) h += `<tr><td>Installed cost</td><td class="n">${money(r.capital)}</td></tr>`;
+        h += '</table>';
+        if (r.warns && r.warns.length) h += `<ul class="msg">${r.warns.map(([s, t]) => `<li class="${SEV[s]}">${esc(t)}</li>`).join('')}</ul>`;
+      }
+      h += `<p><button id="bDel" ${u.fixed ? 'disabled' : ''}>Remove</button></p>`;
+    } else if (sel && sel.link) {
+      const l = FS.links.find(l => l.id === sel.link);
+      if (l) h += `<h2>Stream ${numOf(l.id)}</h2><p class="muted" style="margin-top:0">${esc(tagOf(l.from[0]))} ${PN[l.from[1]]} → ${esc(tagOf(l.to[0]))} ${PN[l.to[1]]}</p>${streamH(sol && sol.streams[l.id])}<p><button id="bDelLink">Delete stream</button></p>`;
+    } else {
+      h += `<h2>${esc(M.title)}</h2><p class="muted" style="margin-top:0">${esc(M.sub)}</p><p>Click equipment in the palette to place it. Join an outlet (filled dot) to an inlet (open dot) by clicking one and then the other, or use the Send to lists here. The plant solves itself as you build.</p>`;
+      if (M.spec) h += `<p><b>Goal:</b> ${nf(M.spec.rate)} kg/h of ${SPECIES[SI[M.spec.sp]].name.toLowerCase()} at ${M.spec.purity} wt% or better.</p>`;
+    }
+    if (eco) h += `<div class="cost"><span>Installed capital</span><b>${money(eco.capital)}</b></div><div class="cost" style="margin-top:4px;border:0;padding-top:0"><span>Profit per year</span><b style="color:${eco.cash >= 0 ? 'var(--ok)' : 'var(--red)'}">${money(eco.cash)}</b></div>`;
+    $('bInsp').innerHTML = h;
+  }
+  function renderHints() {
+    if (mode === 'pro' || !M.hints) { $('bHints').innerHTML = M.hints ? '<p class="muted">Pro mode: no hints.</p>' : ''; return; }
+    $('bHints').innerHTML = `<h2>Hints</h2><ol>${M.hints.map(t => `<li>${esc(t)}</li>`).join('')}</ol>`;
+  }
+  function renderStat() {
+    const el = $('bStat');
+    if (!sol) { el.textContent = ''; return; }
+    const f = saf ? saf.items.filter(i => i.sev === 'fail' || i.sev === 'err').length : 0, w = saf ? saf.items.filter(i => i.sev === 'warn').length : 0;
+    el.innerHTML = `${sol.converged ? `Solved in ${sol.iters} pass${sol.iters > 1 ? 'es' : ''}` : '<span style="color:var(--red)">Not converged</span>'} · NPV <b>${money(eco.npv)}</b> · <span style="color:${f ? 'var(--red)' : w ? 'var(--warn)' : 'var(--ok)'}">${f} problem${f === 1 ? '' : 's'}, ${w} warning${w === 1 ? '' : 's'}</span>`;
+  }
+  function renderTab() {
+    document.querySelectorAll('#bTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+    let h = '';
+    if (!sol) { $('bTab').innerHTML = '<p class="muted">Results appear once the flowsheet has something in it.</p>'; return; }
+    if (tab === 'streams') {
+      const ls = FS.links.filter(l => sol.streams[l.id]);
+      const sp = SPECIES.map((s, i) => i).filter(i => ls.some(l => sol.streams[l.id].n[i] > 1e-6));
+      h = `<div class="tscroll"><table class="stab"><tr><th>Stream</th>${ls.map(l => `<th class="n"><button class="lnk" data-sel-link="${l.id}">${numOf(l.id)}</button></th>`).join('')}</tr>
+        <tr><td>From</td>${ls.map(l => `<td class="n">${esc(tagOf(l.from[0]))}</td>`).join('')}</tr><tr><td>To</td>${ls.map(l => `<td class="n">${esc(tagOf(l.to[0]))}</td>`).join('')}</tr>
+        <tr><td>Temperature</td>${ls.map(l => `<td class="n">${fT(sol.streams[l.id].T)}</td>`).join('')}</tr><tr><td>Pressure</td>${ls.map(l => `<td class="n">${fP(sol.streams[l.id].P)}</td>`).join('')}</tr>
+        <tr><td>Vapour %</td>${ls.map(l => `<td class="n">${nf(state(sol.streams[l.id]).V * 100)}</td>`).join('')}</tr><tr><td><b>Total</b></td>${ls.map(l => `<td class="n"><b>${fM(massOf(sol.streams[l.id]))}</b></td>`).join('')}</tr>
+        ${sp.map(i => `<tr><td>${SPECIES[i].name}</td>${ls.map(l => `<td class="n">${fM(sol.streams[l.id].n[i] * SPECIES[i].mw)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+    } else if (tab === 'money') {
+      const ub = Object.entries(eco.utilBy).filter(([, v]) => v > 0.5);
+      h = `<div class="mgrid"><div><h3 class="bh">Per year</h3><table><tr><td>Sales</td><td class="n">${money(eco.rev)}</td></tr><tr><td>Raw materials</td><td class="n">−${money(eco.raw)}</td></tr>
+        ${ub.map(([k, v]) => `<tr><td>${UTIL[k].name} (${fQ(v)})</td><td class="n">−${money(v * FX.HRS * 3.6e-3 * UTIL[k].price)}</td></tr>`).join('')}
+        <tr><td>Waste treatment</td><td class="n">−${money(eco.waste)}</td></tr><tr><td>Maintenance and overheads (5 % of capital)</td><td class="n">−${money(eco.fixed)}</td></tr>
+        <tr><td><b>Cash flow</b></td><td class="n"><b>${money(eco.cash)}</b></td></tr><tr><td><b>Net present value</b> (10 years at 8 %)</td><td class="n"><b>${money(eco.npv)}</b></td></tr></table>
+        <p class="muted">Prices are approximate 2026 US levels. Equipment costs use Towler and Sinnott correlations escalated to today, times installation factors. ${FX.HRS} operating hours a year.</p></div>
+        <div><h3 class="bh">Installed capital: ${money(eco.capital)}</h3><table>${eco.lines.map(([t, n, c]) => `<tr><td>${esc(t)} <span class="muted">${n}</span></td><td class="n">${money(c)}</td></tr>`).join('')}</table></div></div>`;
+    } else if (tab === 'safety') {
+      h = saf.items.length ? `<ul class="msg">${saf.items.map(i => `<li class="${SEV[i.sev]}">${i.unit ? `<b>${esc(i.unit)}:</b> ` : ''}${esc(i.text)}</li>`).join('')}</ul>` : '<p class="pass">No safety findings.</p>';
+      h += '<p class="muted">The review checks relief valves, runaway potential if cooling fails, boiling in liquid reactors, pump and compressor suction, flammable mixtures, toxic vents, hot hydrogen and temperature crosses.</p>';
+    } else if (tab === 'goal') {
+      if (!M.spec) h = '<p>This is a free design. Pick a mission from the list above for a goal and a score.</p>';
+      else { const sc = scoreNow(); h = `<p><b>Goal:</b> ${nf(M.spec.rate)} kg/h of ${SPECIES[SI[M.spec.sp]].name.toLowerCase()} at ${M.spec.purity} wt% or better.</p><ul>${sc.find.map(([k, t]) => `<li class="f-${k}">${esc(t)}</li>`).join('')}</ul><p>Current score: <b>${sc.total}</b> (${sc.pass ? '<span class="pass">passing</span>' : '<span class="fail">not passing yet</span>'}). Submit for the full debrief.</p>`; }
+    }
+    $('bTab').innerHTML = h;
+  }
+
+  // ---------- solving and scoring ----------
+  function solveSoon() { clearTimeout(timer); $('bStat').textContent = 'Solving…'; timer = setTimeout(solveNow, 200); }
+  function solveNow() {
+    if (!Object.keys(FS.units).length) { sol = eco = saf = null; render(); return; }
+    const prices = {};
+    sol = solveFlowsheet(FS); eco = economics(FS, sol, prices); saf = safety(FS, sol);
+    if (M.id !== 'free') for (const id in FS.units) { const u = FS.units[id]; if (u.type === 'product' && !u.fixed && u.cfg.dest === 'sell') { saf.items.push({ sev: 'err', unit: tagOf(id), text: 'In a mission you can only sell through the customer outlets provided. Burn, treat or recycle anything else.' }); } }
+    render();
+  }
+  function refFor() {
+    if (!refCache[M.id]) { const fs = refSheet(M), s = solveFlowsheet(fs), e = economics(fs, s), f = safety(fs, s); const y = missionScore(M, fs, s, e, f, e, 1).yld; refCache[M.id] = { eco: e, yld: y }; }
+    return refCache[M.id];
+  }
+  function scoreNow() { const r = refFor(); return missionScore(M, FS, sol, eco, saf, r.eco, r.yld); }
+  function submit() {
+    if (!M.spec) return;
+    solveNow();
+    const sc = scoreNow(), r = refFor();
+    const key = `board-${M.id}-${mode}`; let best = {};
+    try { best = JSON.parse(localStorage.getItem('pp-best') || '{}'); if (sc.pass && (!best[key] || best[key].score < sc.total)) { best[key] = { score: sc.total, stars: sc.stars }; localStorage.setItem('pp-best', JSON.stringify(best)); } } catch (e) {}
+    const fails = saf.items.filter(i => i.sev === 'fail' || i.sev === 'err');
+    $('bDlgBody').innerHTML = `<p class="muted" style="margin:0">${esc(M.level)}: ${esc(M.title)}</p>
+      <div class="total"><span class="big">${sc.total}</span><span class="stars" aria-label="${sc.stars} of 3 stars">${'★'.repeat(sc.stars)}${'☆'.repeat(3 - sc.stars)}</span><span class="${sc.pass ? 'pass' : 'fail'}">${sc.pass ? 'Mission passed' : 'Mission failed'}</span></div>
+      <div class="scores"><div class="sc">Safety (40%)<b>${sc.S}</b><div class="m"><i style="width:${sc.S}%"></i></div></div><div class="sc">Economics (35%)<b>${sc.E}</b><div class="m"><i style="width:${sc.E}%"></i></div></div><div class="sc">Yield (25%)<b>${sc.Y}</b><div class="m"><i style="width:${sc.Y}%"></i></div></div></div>
+      <h3>What happened</h3><ul>${sc.find.map(([k, t]) => `<li class="f-${k}">${esc(t)}</li>`).join('')}<li class="f-info">Yield ${nf(sc.yld, 3)} kg of product per kg of ${SPECIES[SI[M.spec.yieldOf]].name.toLowerCase()} (reference design ${nf(r.yld, 3)}).</li>
+      <li class="f-info">Net present value ${money(eco.npv)} (reference design ${money(r.eco.npv)}). Capital ${money(eco.capital)}.</li>${fails.map(i => `<li class="f-bad">${i.unit ? esc(i.unit) + ': ' : ''}${esc(i.text)}</li>`).join('')}</ul>
+      <div class="acts"><button class="primary" id="bDlgClose">Back to design</button><button id="bDlgRef">Load the reference design</button></div>`;
+    $('bDlg').showModal();
+  }
+  function handbook() {
+    const tox = ['', 'Harmful', 'Toxic', 'Carcinogen or highly toxic'];
+    $('bDlgBody').innerHTML = `<h2>Chemical handbook</h2><p class="muted">Properties used by the simulator. Vapour pressures follow Antoine equations, gases follow Henry's law, and mixtures are treated as ideal.</p>
+      <div class="tscroll"><table><tr><th>Chemical</th><th>Formula</th><th class="n">Mol. wt.</th><th class="n">Boils at 1 atm</th><th class="n">Price $/kg</th><th>Hazards</th></tr>
+      ${SPECIES.map((s, i) => { const b = nbp(i); return `<tr><td>${s.name}</td><td>${s.f}</td><td class="n">${nf(s.mw, 1)}</td><td class="n">${b ? fT(b) : 'gas'}</td><td class="n">${nf(s.price, s.price < 0.01 ? 4 : 2)}</td><td>${[s.lfl ? `Flammable ${s.lfl} to ${s.ufl} %` : '', s.fp != null ? `flash point ${fT(s.fp + 273.15)}` : '', s.ox ? 'Oxidiser' : '', tox[s.tox]].filter(Boolean).join(', ') || '<span class="muted">Low</span>'}</td></tr>`; }).join('')}</table></div>
+      <h3>Reactions</h3><ul>${REACTIONS.map(r => `<li><b>${r.eq}</b>, ${r.name.toLowerCase()}. Heat of reaction ${nf(dHrxn(r, T0, r.phase) / 1000, 1)} kJ/mol, ${r.phase === 'L' ? 'liquid' : 'gas'} phase${r.cat ? ', acid catalysed' : ''}. ${esc(r.note)}</li>`).join('')}</ul>
+      <p class="muted">The thermal oxidiser burns anything combustible with the oxygen it is fed: methane, hydrogen and every organic here.</p>
+      <div class="acts"><button class="primary" id="bDlgClose">Close</button></div>`;
+    $('bDlg').showModal();
+  }
+  function brief() {
+    $('bDlgBody').innerHTML = `<h2>${esc(M.title)}</h2><div class="brief">${M.brief}</div>${M.spec ? '<p class="muted">Scoring: safety 40 %, economics (net present value against a reference design) 35 %, yield 25 %. Missing the product target, an unconverged recycle or any serious safety finding fails the mission.</p>' : ''}<div class="acts"><button class="primary" id="bDlgClose">Start designing</button></div>`;
+    $('bDlg').showModal();
+  }
+  function setMission(id, showBrief) {
+    M = MISSIONS.find(m => m.id === id) || MISSIONS[0];
+    loadFS(); sel = null; armed = null; sol = null; save();
+    $('bRef').hidden = $('bScore').hidden = !M.spec;
+    header(); render(); solveSoon();
+    if (showBrief) brief();
+  }
+  function header() {
+    $('lvTitle').textContent = M.id === 'free' ? 'Open design board' : `Design board: ${M.title}`;
+    $('lvSub').textContent = M.sub;
+    document.title = 'Process puzzles: design board';
+    let best = {}; try { best = JSON.parse(localStorage.getItem('pp-best') || '{}'); } catch (e) {}
+    $('bMis').innerHTML = MISSIONS.map(m => { const r = best[`board-${m.id}-${mode}`]; return `<option value="${m.id}" ${m === M ? 'selected' : ''}>${m.level ? m.level + ': ' : ''}${m.title}${r ? '  ' + '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) : ''}</option>`; }).join('');
+  }
+
+  // ---------- events ----------
+  let wired = false;
+  function svgPt(ev) { const svg = $('bcv'), p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+  function wire() {
+    if (wired) return; wired = true;
+    $('bItems').innerHTML = ORDER.map(t => `<button data-addu="${t}" title="${SH[t].note}">${iconOf(t)}<span>${UNITS[t].name}</span></button>`).join('');
+    $('bItems').addEventListener('click', ev => { const b = ev.target.closest('[data-addu]'); if (b) addUnit(b.dataset.addu); });
+    const svg = $('bcv');
+    svg.addEventListener('pointerdown', ev => {
+      const port = ev.target.closest('[data-port]');
+      if (port) {
+        const pp = port.dataset.port.split('|');
+        if (!armed) { armed = pp; sel = { unit: pp[0] }; render(); return; }
+        if (armed[0] === pp[0] && armed[1] === pp[1]) { armed = null; render(); return; }
+        const err = link(armed, pp); if (err) { tip(err); armed = pp; } else { armed = null; tip('Connected.'); }
+        render(); return;
+      }
+      const u = ev.target.closest('[data-unit]');
+      if (u) { const p = svgPt(ev), id = u.dataset.unit; sel = { unit: id }; drag = { id, dx: FS.units[id].x - p.x, dy: FS.units[id].y - p.y, moved: false }; try { svg.setPointerCapture(ev.pointerId); } catch (e) {} render(); return; }
+      const l = ev.target.closest('[data-link]');
+      if (l) { sel = { link: l.dataset.link }; render(); return; }
+      sel = null; armed = null; render();
+    });
+    svg.addEventListener('pointermove', ev => {
+      if (!drag) return; const p = svgPt(ev), u = FS.units[drag.id];
+      u.x = Math.max(50, Math.min(1350, Math.round((p.x + drag.dx) / 10) * 10)); u.y = Math.max(60, Math.min(740, Math.round((p.y + drag.dy) / 10) * 10)); drag.moved = true;
+      render();
+    });
+    svg.addEventListener('pointerup', () => { if (drag && drag.moved) save(); drag = null; });
+    const insp = $('bInsp');
+    insp.addEventListener('change', ev => {
+      const t = ev.target, u = sel && sel.unit ? FS.units[sel.unit] : null;
+      if (t.dataset.connect) { const [id, p] = t.dataset.connect.split('|'); if (t.value) { const err = link([id, p], t.value.split('|')); if (err) tip(err); } render(); return; }
+      if (t.dataset.addcomp && u) { if (t.value) { u.cfg.comp[t.value] = 10; save(); solveSoon(); } render(); return; }
+      if (t.dataset.comp && u) { u.cfg.comp[t.dataset.comp] = Math.max(0, +t.value || 0); save(); solveSoon(); return; }
+      if (t.dataset.f && u) {
+        const k = t.dataset.f, kind = t.dataset.kind;
+        if (kind === 'chk') u.cfg[k] = t.checked;
+        else if (kind === 'sel' || kind === 'text') u.cfg[k] = t.value;
+        else if (kind === 'price') u.cfg[k] = t.value === '' ? null : Math.max(0, +t.value);
+        else { let v = (CONV[kind] || CONV.num)[1](parseFloat(t.value)); if (!isFinite(v)) return; if (kind === 'pct') v = Math.max(0, Math.min(100, v)); if (kind === 'P') v = Math.max(0.05, v); if (kind === 'V' || kind === 'M' || kind === 'num') v = Math.max(0, v); u.cfg[k] = v; }
+        save(); solveSoon(); if (kind === 'sel' || kind === 'chk') render();
+      }
+    });
+    insp.addEventListener('click', ev => {
+      const t = ev.target;
+      if (t.dataset.unlink) { FS.links = FS.links.filter(l => l.id !== t.dataset.unlink); save(); solveSoon(); render(); }
+      if (t.dataset.uncomp && sel && sel.unit) { delete FS.units[sel.unit].cfg.comp[t.dataset.uncomp]; save(); solveSoon(); render(); }
+      if (t.id === 'bDel') delSel();
+      if (t.id === 'bDelLink') delSel();
+    });
+    $('bTabs').addEventListener('click', ev => { const b = ev.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; renderTab(); } });
+    $('bTab').addEventListener('click', ev => { const b = ev.target.closest('[data-sel-link]'); if (b) { sel = { link: b.dataset.selLink }; render(); } });
+    $('bMis').addEventListener('change', ev => setMission(ev.target.value, true));
+    $('bBrief').addEventListener('click', brief);
+    $('bBook').addEventListener('click', handbook);
+    $('bClear').addEventListener('click', () => { FS = fresh(); sel = null; save(); render(); solveSoon(); tip('Design cleared.'); });
+    $('bRef').addEventListener('click', () => { FS = refSheet(M); FS.next = 100; sel = null; save(); render(); solveSoon(); tip('Reference design loaded.'); });
+    $('bScore').addEventListener('click', submit);
+    $('bLbl').addEventListener('change', render);
+    $('bZoom').addEventListener('click', () => { const z = $('bcv').classList.toggle('full'); $('bZoom').textContent = z ? 'Fit to width' : 'Zoom to 100 %'; });
+    $('bDlg').addEventListener('click', ev => { if (ev.target.id === 'bDlgClose') $('bDlg').close(); if (ev.target.id === 'bDlgRef') { $('bDlg').close(); $('bRef').click(); } });
+    addEventListener('keydown', ev => { if (!isOpen || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || $('bDlg').open) return; if (ev.key === 'Delete' || ev.key === 'Backspace') { delSel(); ev.preventDefault(); } if (ev.key === 'Escape') { armed = null; sel = null; render(); } });
+  }
+  function delSel() {
+    if (sel && sel.unit && FS.units[sel.unit] && !FS.units[sel.unit].fixed) { const id = sel.unit; delete FS.units[id]; FS.links = FS.links.filter(l => l.from[0] !== id && l.to[0] !== id); }
+    else if (sel && sel.link) FS.links = FS.links.filter(l => l.id !== sel.link);
+    else return;
+    sel = null; save(); solveSoon(); render();
+  }
+  function tip(t) { $('bTip').textContent = t; }
+
+  // ---------- public ----------
+  return {
+    open(showBrief) {
+      isOpen = true; wire();
+      document.querySelector('main').hidden = true; document.querySelector('.below').hidden = true; $('board').hidden = false;
+      try { localStorage.setItem('pp-level', 'board'); if (history.replaceState) history.replaceState(null, '', '#board'); } catch (e) {}
+      let mid = 'free'; try { mid = localStorage.getItem('pp-board-m') || 'free'; } catch (e) {}
+      setMission(mid, showBrief);
+    },
+    close() { if (!isOpen) return; isOpen = false; document.querySelector('main').hidden = false; document.querySelector('.below').hidden = false; $('board').hidden = true; },
+    isOpen: () => isOpen, refresh() { if (isOpen) { header(); render(); } }, brief, header,
+  };
+})();
+
+})();
+
 // ===== Generic game UI: editor, run loop, results =====
 {
 const $ = id => document.getElementById(id);
@@ -1699,7 +3006,8 @@ function renderHeader() {
   $('lvTitle').textContent = `Level ${LV.num}: ${LV.title}`;
   $('lvSub').textContent = LV.concepts;
   const b = best();
-  $('lvSel').innerHTML = LEVELS.map(l => { const r = b[l.id + '-' + mode]; return `<option value="${l.id}" ${l === LV ? 'selected' : ''}>Level ${l.num}: ${l.title}${r ? '  ' + '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) : ''}</option>`; }).join('');
+  $('lvSel').innerHTML = LEVELS.map(l => { const r = b[l.id + '-' + mode]; return `<option value="${l.id}" ${l === LV ? 'selected' : ''}>Level ${l.num}: ${l.title}${r ? '  ' + '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) : ''}</option>`; }).join('') + `<option value="board" ${SBX.isOpen() ? 'selected' : ''}>Open design board</option>`;
+  if (SBX.isOpen()) { SBX.header(); return; }
   $('briefTitle').textContent = `Client brief: ${LV.title.toLowerCase()}`;
   $('briefBody').innerHTML = tokFill(LV.brief());
   $('proNote').textContent = mode === 'pro' ? LV.proNote : LV.studentNote;
@@ -1879,21 +3187,23 @@ function switchLevel(id, brief) {
 }
 
 // ---------- header ----------
-function setMode(m) { mode = m; try { localStorage.setItem('pp-mode', m); } catch (e) {} $('mStudent').setAttribute('aria-pressed', m === 'student'); $('mPro').setAttribute('aria-pressed', m === 'pro'); renderHeader(); if (!running) render(); }
-function setUnits(u) { units = u; try { localStorage.setItem('pp-units', u); } catch (e) {} $('uSI').setAttribute('aria-pressed', u === 'si'); $('uUS').setAttribute('aria-pressed', u === 'us'); renderHeader(); if (running) draw(); else { render(); drawTrend([]); } }
+function setMode(m) { mode = m; try { localStorage.setItem('pp-mode', m); } catch (e) {} $('mStudent').setAttribute('aria-pressed', m === 'student'); $('mPro').setAttribute('aria-pressed', m === 'pro'); renderHeader(); SBX.refresh(); if (!running) render(); }
+function setUnits(u) { units = u; try { localStorage.setItem('pp-units', u); } catch (e) {} $('uSI').setAttribute('aria-pressed', u === 'si'); $('uUS').setAttribute('aria-pressed', u === 'us'); renderHeader(); SBX.refresh(); if (running) draw(); else { render(); drawTrend([]); } }
 $('mStudent').addEventListener('click', () => !running && setMode('student'));
 $('mPro').addEventListener('click', () => !running && setMode('pro'));
 $('uSI').addEventListener('click', () => setUnits('si'));
 $('uUS').addEventListener('click', () => setUnits('us'));
-$('lvSel').addEventListener('change', ev => !running && switchLevel(ev.target.value, true));
-$('briefBtn').addEventListener('click', () => $('briefDlg').showModal());
+$('lvSel').addEventListener('change', ev => { if (running) return; if (ev.target.value === 'board') { SBX.open(true); renderHeader(); return; } SBX.close(); switchLevel(ev.target.value, true); });
+$('briefBtn').addEventListener('click', () => SBX.isOpen() ? SBX.brief() : $('briefDlg').showModal());
 $('briefGo').addEventListener('click', () => $('briefDlg').close());
-addEventListener('hashchange', () => { const h = LEVELS.find(l => '#level-' + l.num === location.hash); if (h && h !== LV && !running) switchLevel(h.id, true); });
+addEventListener('hashchange', () => { if (location.hash === '#board' && !SBX.isOpen() && !running) { SBX.open(true); renderHeader(); return; } const h = LEVELS.find(l => '#level-' + l.num === location.hash); if (h && (h !== LV || SBX.isOpen()) && !running) { SBX.close(); switchLevel(h.id, true); } });
 
 loadS();
 setUnits(units); setMode(mode); renderPalette(); render(); drawTrend([]);
 let seen = false; try { seen = localStorage.getItem('pp-seen') === '1'; localStorage.setItem('pp-seen', '1'); } catch (e) {}
-if (!seen) $('briefDlg').showModal();
+let wantBoard = location.hash === '#board'; try { if (!location.hash && localStorage.getItem('pp-level') === 'board') wantBoard = true; } catch (e) {}
+if (wantBoard) { SBX.open(false); renderHeader(); }
+else if (!seen) $('briefDlg').showModal();
 }
 
 </script>

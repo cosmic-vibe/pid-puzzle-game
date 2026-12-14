@@ -123,7 +123,8 @@ function renderHeader() {
   $('lvTitle').textContent = `Level ${LV.num}: ${LV.title}`;
   $('lvSub').textContent = LV.concepts;
   const b = best();
-  $('lvSel').innerHTML = LEVELS.map(l => { const r = b[l.id + '-' + mode]; return `<option value="${l.id}" ${l === LV ? 'selected' : ''}>Level ${l.num}: ${l.title}${r ? '  ' + '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) : ''}</option>`; }).join('');
+  $('lvSel').innerHTML = LEVELS.map(l => { const r = b[l.id + '-' + mode]; return `<option value="${l.id}" ${l === LV ? 'selected' : ''}>Level ${l.num}: ${l.title}${r ? '  ' + '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) : ''}</option>`; }).join('') + `<option value="board" ${SBX.isOpen() ? 'selected' : ''}>Open design board</option>`;
+  if (SBX.isOpen()) { SBX.header(); return; }
   $('briefTitle').textContent = `Client brief: ${LV.title.toLowerCase()}`;
   $('briefBody').innerHTML = tokFill(LV.brief());
   $('proNote').textContent = mode === 'pro' ? LV.proNote : LV.studentNote;
@@ -303,19 +304,21 @@ function switchLevel(id, brief) {
 }
 
 // ---------- header ----------
-function setMode(m) { mode = m; try { localStorage.setItem('pp-mode', m); } catch (e) {} $('mStudent').setAttribute('aria-pressed', m === 'student'); $('mPro').setAttribute('aria-pressed', m === 'pro'); renderHeader(); if (!running) render(); }
-function setUnits(u) { units = u; try { localStorage.setItem('pp-units', u); } catch (e) {} $('uSI').setAttribute('aria-pressed', u === 'si'); $('uUS').setAttribute('aria-pressed', u === 'us'); renderHeader(); if (running) draw(); else { render(); drawTrend([]); } }
+function setMode(m) { mode = m; try { localStorage.setItem('pp-mode', m); } catch (e) {} $('mStudent').setAttribute('aria-pressed', m === 'student'); $('mPro').setAttribute('aria-pressed', m === 'pro'); renderHeader(); SBX.refresh(); if (!running) render(); }
+function setUnits(u) { units = u; try { localStorage.setItem('pp-units', u); } catch (e) {} $('uSI').setAttribute('aria-pressed', u === 'si'); $('uUS').setAttribute('aria-pressed', u === 'us'); renderHeader(); SBX.refresh(); if (running) draw(); else { render(); drawTrend([]); } }
 $('mStudent').addEventListener('click', () => !running && setMode('student'));
 $('mPro').addEventListener('click', () => !running && setMode('pro'));
 $('uSI').addEventListener('click', () => setUnits('si'));
 $('uUS').addEventListener('click', () => setUnits('us'));
-$('lvSel').addEventListener('change', ev => !running && switchLevel(ev.target.value, true));
-$('briefBtn').addEventListener('click', () => $('briefDlg').showModal());
+$('lvSel').addEventListener('change', ev => { if (running) return; if (ev.target.value === 'board') { SBX.open(true); renderHeader(); return; } SBX.close(); switchLevel(ev.target.value, true); });
+$('briefBtn').addEventListener('click', () => SBX.isOpen() ? SBX.brief() : $('briefDlg').showModal());
 $('briefGo').addEventListener('click', () => $('briefDlg').close());
-addEventListener('hashchange', () => { const h = LEVELS.find(l => '#level-' + l.num === location.hash); if (h && h !== LV && !running) switchLevel(h.id, true); });
+addEventListener('hashchange', () => { if (location.hash === '#board' && !SBX.isOpen() && !running) { SBX.open(true); renderHeader(); return; } const h = LEVELS.find(l => '#level-' + l.num === location.hash); if (h && (h !== LV || SBX.isOpen()) && !running) { SBX.close(); switchLevel(h.id, true); } });
 
 loadS();
 setUnits(units); setMode(mode); renderPalette(); render(); drawTrend([]);
 let seen = false; try { seen = localStorage.getItem('pp-seen') === '1'; localStorage.setItem('pp-seen', '1'); } catch (e) {}
-if (!seen) $('briefDlg').showModal();
+let wantBoard = location.hash === '#board'; try { if (!location.hash && localStorage.getItem('pp-level') === 'board') wantBoard = true; } catch (e) {}
+if (wantBoard) { SBX.open(false); renderHeader(); }
+else if (!seen) $('briefDlg').showModal();
 }

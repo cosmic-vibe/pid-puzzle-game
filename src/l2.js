@@ -205,10 +205,10 @@ const LV = {
   fixedArt(live) {
     const L = live ? live.L : 3.0, ly = 460 - Math.min(L, 3.6) / 3.6 * 320, spY = 460 - 3.0 / 3.6 * 320, ofY = 460 - 3.5 / 3.6 * 320;
     const sl = live && live.drop ? 440 : 415;
-    return `<path d="M30 400V470H170V400" class="sym" style="fill:none"/><rect x="32" y="${sl}" width="136" height="${468 - sl}" fill="var(--waterf)"/><path d="M32 ${sl}H168" stroke="var(--water)" stroke-width="2"/>
+    return `<path d="M30 400V470H170V400" class="sym" style="fill:none"/><rect x="32" y="${sl}" width="136" height="${Math.max(0, 468 - sl)}" fill="var(--waterf)"/><path d="M32 ${sl}H168" stroke="var(--water)" stroke-width="2"/>
     <text class="tag" x="40" y="495">S-100 Supply sump</text><text class="small" x="40" y="511">Level can fall ${U.L(2.0)}</text>
     <rect x="770" y="140" width="160" height="320" class="sym"/><path d="M770 140L850 120L930 140" class="sym" style="fill:var(--paper)"/>
-    <rect x="772" y="${ly}" width="156" height="${459 - ly}" fill="var(--waterf)"/><path d="M772 ${ly}H928" stroke="var(--water)" stroke-width="2"/>
+    <rect x="772" y="${ly}" width="156" height="${Math.max(0, 459 - ly)}" fill="var(--waterf)"/><path d="M772 ${ly}H928" stroke="var(--water)" stroke-width="2"/>
     <path d="M928 ${spY}H940" stroke="var(--mute)"/><text class="small" x="944" y="${spY + 4}">SP</text>
     <path d="M930 ${ofY}H962V540" class="pl" marker-end="url(#ar)"/><text class="small" x="936" y="${ofY - 6}">Overflow</text><text class="small" x="924" y="555">To drain</text>
     <path d="M850 120V96H866V104" class="pl"/><text class="small" x="872" y="106">Vent</text>

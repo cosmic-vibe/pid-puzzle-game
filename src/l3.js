@@ -144,10 +144,10 @@ const LV = {
   fixedArt(live) {
     const L = live ? live.L : START(mode), top = 120, bot = 460, H = 5.0, ly = bot - Math.min(L, H) / H * (bot - top), ofY = bot - OVER / H * (bot - top), mY = bot - 4.75 / H * (bot - top);
     const tv = live ? live.tv : TANKER, tl = 470 - 70 * tv / TANKER;
-    return `<rect x="30" y="390" width="170" height="80" rx="38" class="sym"/><rect x="40" y="${tl}" width="150" height="${468 - tl}" rx="10" fill="var(--oilf)"/><circle cx="60" cy="490" r="14" class="sym"/><circle cx="170" cy="490" r="14" class="sym"/>
+    return `<rect x="30" y="390" width="170" height="80" rx="38" class="sym"/><rect x="40" y="${tl}" width="150" height="${Math.max(0, 468 - tl)}" rx="10" fill="var(--oilf)"/><circle cx="60" cy="490" r="14" class="sym"/><circle cx="170" cy="490" r="14" class="sym"/>
     <text class="tag" x="40" y="525">TK-200 Road tanker</text><text class="small" x="40" y="541">${live ? U.V(tv) + ' left' : 'Heavy fuel oil, ' + U.V(TANKER)}</text>
     <rect x="750" y="${top}" width="200" height="${bot - top}" class="sym"/>
-    <rect x="752" y="${ly}" width="196" height="${bot - 1 - ly}" fill="var(--oilf)"/><path d="M752 ${ly}H948" stroke="var(--oil)" stroke-width="2"/>
+    <rect x="752" y="${ly}" width="196" height="${Math.max(0, bot - 1 - ly)}" fill="var(--oilf)"/><path d="M752 ${ly}H948" stroke="var(--oil)" stroke-width="2"/>
     <path d="M752 ${mY}H948" stroke="var(--mute)" stroke-dasharray="4 3"/><text class="small" x="880" y="${mY + 12}">max fill</text>
     <path d="M950 ${ofY}H975V540" class="pl" marker-end="url(#ar)"/><text class="small" x="958" y="${ofY - 10}">Overflow</text><text class="small" x="940" y="555">To bund</text>
     <text class="tag" x="770" y="250">T-201</text><text class="small" x="770" y="266">Fuel oil storage</text>

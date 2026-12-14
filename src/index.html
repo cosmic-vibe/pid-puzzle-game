@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Process puzzles</title>
-<meta name="claude:search" content="A chemical engineering puzzle game with progressively harder levels. The player draws a P&ID with ISA symbols, sizes pumps, valves, controllers, heat exchangers, trips and relief valves, then runs a live process simulation. Designs are scored on cost, performance and safety, with a debrief. Like a process design simulator or engineering sandbox game.">
+<meta name="claude:search" content="A chemical engineering puzzle game with progressively harder levels. The player draws a P&ID with ISA symbols, sizes pumps, valves, controllers, heat exchangers, trips and relief valves, then runs a live process simulation. Designs are scored on cost, performance and safety, with a debrief. Includes an open design board: a steady-state flowsheet simulator with real chemicals, reactions, recycle, distillation, costing and safety review, plus missions such as propylene glycol and benzene from toluene. Like a process design simulator or engineering sandbox game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#eef1f4,#0c0f13);--paper:light-dark(#ffffff,#131820);--ink:light-dark(#14171c,#e6e9ee);--mute:light-dark(#5b6470,#98a2ae);
 --line:light-dark(#14171c,#d9dee5);--grid:light-dark(#e7ebef,#1b222c);--band:light-dark(#0b4f8a,#0d3a63);--water:light-dark(#2a7de1,#4c9bf5);
---waterf:light-dark(#cfe3fb,#173a63);--oil:light-dark(#6b4a1f,#d9a35b);--oilf:light-dark(#e6d6bd,#4a3517);--red:light-dark(#c8161d,#ff5a5f);--ok:light-dark(#127a46,#3fcf8a);--warn:light-dark(#b85c00,#ffb357);--sel:light-dark(#e0edfb,#1b3350);--edge:light-dark(#cfd5dc,#2a323d)}
+--waterf:light-dark(#cfe3fb,#173a63);--oil:light-dark(#6b4a1f,#d9a35b);--oilf:light-dark(#e6d6bd,#4a3517);--red:light-dark(#c8161d,#ff5a5f);--ok:light-dark(#127a46,#3fcf8a);--warn:light-dark(#b85c00,#ffb357);--sel:light-dark(#e0edfb,#1b3350);--edge:light-dark(#cfd5dc,#2a323d);--gas:light-dark(#b0570f,#f0a35e);--mix:light-dark(#7b4bc4,#b48cf0);}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--edge);background:var(--paper);border-radius:8px;padding:8px 14px;min-height:40px}
@@ -121,6 +122,31 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .lvsel{width:auto;max-width:100%;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.5)}
 .lvsel option{color:#14171c;background:#fff}
 .brief dl{display:grid;grid-template-columns:140px 1fr;gap:4px 12px;margin:10px 0;font-size:14.5px}
+.bwrap{display:grid;grid-template-columns:170px minmax(0,1fr) 330px;gap:12px;padding:12px;max-width:1700px;margin:0 auto}
+@media(max-width:1100px){.bwrap{grid-template-columns:minmax(0,1fr)}}
+#bcv{width:100%;height:auto;display:block;background:var(--paper);touch-action:none;user-select:none}
+#bcv.full{width:1400px;max-width:none}
+.bcan{overflow:auto;border-radius:10px;border:1px solid var(--edge);max-height:80vh;background:var(--paper)}
+#bcv .tag{font-size:15px}#bcv .small{font-size:13px}#bcv .plbl{font-size:12.5px}
+#bItems{display:grid;grid-template-columns:1fr;gap:6px}
+#bItems button{margin:0;padding:4px 8px;min-height:44px;font-size:14px;gap:8px}
+@media(max-width:1100px){#bItems{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.btool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.lblchk{display:flex;align-items:center;gap:6px;font-size:14px}.lblchk input{width:auto;min-height:0}
+.bstat{font-size:14px;margin-top:4px}
+.bu{cursor:grab}.bu.sel .sym{stroke:var(--water);stroke-width:3}
+.blk{cursor:pointer}
+.bres{max-width:1676px;margin:0 12px 24px}
+@media(min-width:1700px){.bres{margin:0 auto 24px}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button[aria-selected=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.tscroll{overflow-x:auto}
+.stab td,.stab th{white-space:nowrap;font-size:13px}
+.lnk{min-height:0;padding:2px 8px;border-radius:10px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.bh{font-size:14px;margin:14px 0 4px}
+table.comp td{padding:3px 4px}table.comp input{min-height:34px;padding:4px 6px}
+table.comp .x{min-height:30px;padding:0 8px}
 </style>
 </head>
 <body>
@@ -161,6 +187,26 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   <div class="card"><h2>Trends</h2><canvas id="trend"></canvas></div>
   <div class="card"><h2>Event log</h2><ul class="log" id="log"><li class="muted">Events appear here during the run.</li></ul></div>
 </div>
+
+
+<section id="board" hidden>
+  <div class="bwrap">
+    <aside class="card pal"><h2>Equipment</h2><div class="items" id="bItems"></div><div class="hints" id="bHints"></div></aside>
+    <section>
+      <div class="btool">
+        <label class="vh" for="bMis">Mission</label><select id="bMis" style="width:auto;max-width:100%"></select>
+        <button id="bBrief">Brief</button><button id="bBook">Chemical handbook</button><button id="bRef">Load reference</button><button id="bClear">Clear</button><button class="primary" id="bScore">Submit for scoring</button>
+        <label class="lblchk"><input type="checkbox" id="bLbl"> Stream labels</label><button id="bZoom">Zoom to 100 %</button>
+      </div>
+      <div class="bcan"><svg id="bcv" viewBox="0 0 1400 800" role="img" aria-label="Process flow diagram drawing area"></svg></div>
+      <div class="tip" id="bTip">Click equipment in the palette to place it. Drag to move. Click an outlet (filled dot), then an inlet (open dot), to join them. Delete removes the selection.</div>
+      <div class="bstat" id="bStat" aria-live="polite"></div>
+    </section>
+    <aside class="card insp" id="bInsp"></aside>
+  </div>
+  <div class="card bres"><div class="tabs" id="bTabs" role="tablist"><button data-tab="streams" role="tab">Streams</button><button data-tab="money" role="tab">Economics</button><button data-tab="safety" role="tab">Safety review</button><button data-tab="goal" role="tab">Mission</button></div><div id="bTab"></div></div>
+</section>
+<dialog id="bDlg"><div class="dlg" id="bDlgBody"></div></dialog>
 
 <dialog id="briefDlg"><div class="dlg brief">
   <h2 id="briefTitle">Client brief</h2>
