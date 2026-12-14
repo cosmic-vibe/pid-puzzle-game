@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Process puzzles: Level 1</title>
+<meta name="claude:search" content="A chemical engineering puzzle game. The player draws a P&ID with ISA symbols, sizes a pump, control valve, level controller, alarm, trip and relief valve, then runs a live hydraulic simulation that fills a water tank. Designs are scored on cost, performance and safety, with a debrief. Like a process design simulator or engineering sandbox game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f4,#0c0f13);--paper:light-dark(#ffffff,#131820);--ink:light-dark(#14171c,#e6e9ee);--mute:light-dark(#5b6470,#98a2ae);
+--line:light-dark(#14171c,#d9dee5);--grid:light-dark(#e7ebef,#1b222c);--band:light-dark(#0b4f8a,#0d3a63);--water:light-dark(#2a7de1,#4c9bf5);
+--waterf:light-dark(#cfe3fb,#173a63);--red:light-dark(#c8161d,#ff5a5f);--ok:light-dark(#127a46,#3fcf8a);--warn:light-dark(#b85c00,#ffb357);--sel:light-dark(#e0edfb,#1b3350);--edge:light-dark(#cfd5dc,#2a323d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--edge);background:var(--paper);border-radius:8px;padding:8px 14px;min-height:40px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--water);outline-offset:1px}
+button.primary{background:var(--band);color:#fff;border-color:var(--band);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+select,input{background:var(--paper);border:1px solid var(--edge);border-radius:8px;padding:7px 10px;min-height:40px;font-size:16px;width:100%}
+header{background:var(--band);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+header h1{font-size:22px;line-height:1.1;margin:0;font-weight:700}
+header .sub{font-size:14px;opacity:.85}
+.seg{display:inline-flex;border:1px solid rgba(255,255,255,.4);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:#fff;min-height:36px;padding:6px 12px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--band);font-weight:600}
+header .grow{flex:1}
+header .hbtn{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+main{display:grid;grid-template-columns:200px minmax(0,1fr) 320px;gap:12px;padding:12px;max-width:1600px;margin:0 auto}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--paper);border:1px solid var(--edge);border-radius:10px;padding:12px}
+h2{font-size:15px;margin:0 0 8px;font-weight:600}
+.pal button{display:flex;align-items:center;gap:10px;width:100%;margin-bottom:8px;text-align:left;padding:6px 10px}
+.pal svg{flex:none}
+.pal small{display:block;color:var(--mute);font-size:12.5px;line-height:1.25}
+@media(max-width:1100px){.pal .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.pal button{margin:0}}
+.hints{margin-top:10px;font-size:13.5px}
+.hints li{margin-bottom:4px;color:var(--mute)}.hints li.done{color:var(--ok)}
+.hints ol{padding-left:18px;margin:6px 0}
+#cv{width:100%;height:auto;display:block;background:var(--paper);border-radius:10px;border:1px solid var(--edge);touch-action:none;user-select:none}
+.canvaswrap{position:relative}
+.tip{font-size:13.5px;color:var(--mute);margin:8px 2px 0;min-height:2.6em}
+svg text{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;fill:var(--ink)}
+.sym{fill:var(--paper);stroke:var(--line);stroke-width:2}
+.pl{fill:none;stroke:var(--line);stroke-width:2.5}
+.sl{fill:none;stroke:var(--line);stroke-width:1.4;stroke-dasharray:7 5}
+.flow{fill:none;stroke:var(--water);stroke-width:2.5;stroke-dasharray:10 12;animation:fl 1s linear infinite;pointer-events:none}
+@keyframes fl{to{stroke-dashoffset:-22}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}.spin{animation:none!important}}
+.edge-hit{stroke:transparent;stroke-width:14;fill:none;cursor:pointer}
+.edge.sel .pl,.edge.sel .sl{stroke:var(--water)}
+.port{fill:var(--paper);stroke:var(--water);stroke-width:2;cursor:crosshair}
+.port.sig{stroke:var(--warn)}
+.port.armed{fill:var(--water)}
+.port.hot{fill:var(--waterf)}
+.item{cursor:grab}.item.sel .sym{stroke:var(--water);stroke-width:3}
+.tag{font-size:13px;font-weight:600}
+.small{font-size:11.5px;fill:var(--mute)}
+.alarm{fill:var(--red);font-weight:700}
+.spin{transform-box:fill-box;transform-origin:center;animation:sp .6s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.insp label{display:block;font-size:13.5px;font-weight:500;margin:10px 0 4px}
+.insp .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.insp p{margin:6px 0;font-size:14px}
+.muted{color:var(--mute)}
+.opts{display:grid;gap:6px}
+.insp .opt,.opt{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;border:1px solid var(--edge);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:14px}
+.opt input{width:auto;min-height:0}
+.opt.on{border-color:var(--water);background:var(--sel)}
+.cost{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--edge);margin-top:12px;padding-top:10px}
+.cost b{font-size:22px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0}
+.bar .read{display:flex;flex-wrap:wrap;gap:6px 18px;margin-left:auto;font-size:14px}
+.bar .read b{font-variant-numeric:tabular-nums}
+.below{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;padding:0 12px 24px;max-width:1600px;margin:0 auto}
+@media(max-width:900px){.below{grid-template-columns:minmax(0,1fr)}}
+#trend{width:100%;height:260px;display:block}
+.log{max-height:260px;overflow:auto;font-size:13.5px;margin:0;padding:0;list-style:none}
+.log li{padding:5px 0;border-bottom:1px solid var(--edge)}
+.log .k-fail,.log .k-bad,.log .k-trip{color:var(--red)}.log .k-alarm,.log .k-fault{color:var(--warn)}
+.log time{font-variant-numeric:tabular-nums;color:var(--mute);margin-right:8px}
+.msg{font-size:14px;margin-top:8px}.msg li{margin-bottom:4px}
+.msg .e{color:var(--red)}.msg .w{color:var(--warn)}
+dialog{border:0;border-radius:14px;padding:0;max-width:760px;width:calc(100% - 24px);background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,14,20,.55)}
+.dlg{padding:22px 24px}
+.dlg h2{font-size:28px;line-height:1.1;margin:0 0 6px}
+.dlg h3{font-size:16px;margin:18px 0 6px}
+.dlg ul{padding-left:20px;margin:6px 0}
+.dlg li{margin-bottom:4px}
+.scores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.sc{border:1px solid var(--edge);border-radius:10px;padding:10px}
+.sc b{display:block;font-size:30px;line-height:1.1}
+.sc .m{height:8px;border-radius:4px;background:var(--grid);margin-top:6px;overflow:hidden}
+.sc .m i{display:block;height:100%;background:var(--water)}
+.total{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.total .big{font-size:44px;font-weight:700;line-height:1}
+.stars{font-size:28px;color:var(--warn);letter-spacing:2px}
+.pass{font-weight:700;color:var(--ok)}.fail{font-weight:700;color:var(--red)}
+.f-good::marker{color:var(--ok)}.f-bad::marker{color:var(--red)}
+.f-good{list-style:"\2713  "}.f-bad{list-style:"\2717  "}.f-info{list-style:"\2022  "}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:5px 6px;border-bottom:1px solid var(--edge);text-align:left}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.dlg .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.brief dl{display:grid;grid-template-columns:140px 1fr;gap:4px 12px;margin:10px 0;font-size:14.5px}
+.brief dt{color:var(--mute)}.brief dd{margin:0}
+#curve{width:100%;height:170px;display:block;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Level 1: Fill the tank</h1><div class="sub">Process puzzles · design the P&amp;ID, size it, run it</div></div>
+  <div class="grow"></div>
+  <div class="seg" role="group" aria-label="Mode"><button id="mStudent" aria-pressed="true">Student</button><button id="mPro" aria-pressed="false">Pro</button></div>
+  <div class="seg" role="group" aria-label="Units"><button id="uSI" aria-pressed="true">Metric</button><button id="uUS" aria-pressed="false">US</button></div>
+  <button class="hbtn" id="briefBtn">Brief</button>
+</header>
+<main>
+  <aside class="card pal">
+    <h2>Equipment</h2>
+    <div class="items" id="palette"></div>
+    <div class="hints" id="hints"></div>
+  </aside>
+  <section>
+    <div class="canvaswrap">
+      <svg id="cv" viewBox="0 0 1000 560" role="img" aria-label="P&amp;ID drawing area"></svg>
+    </div>
+    <div class="tip" id="tip">Click an item in the palette to place it. Drag items to move them. Click one port, then another, to draw a line.</div>
+    </div>
+    <div class="bar">
+      <button class="primary" id="runBtn">Run simulation</button>
+      <button id="pauseBtn" disabled>Pause</button>
+      <label class="muted" for="speed" style="font-size:14px">Speed</label>
+      <select id="speed" style="width:auto"><option value="10">10x</option><option value="30" selected>30x</option><option value="60">60x</option><option value="120">120x</option></select>
+      <button id="skipBtn" disabled>Skip to end</button>
+      <button id="resetBtn" disabled>Back to design</button>
+      <div class="read" id="read"></div>
+    </div>
+    <ul class="msg" id="msg"></ul>
+  </section>
+  <aside class="card insp" id="insp"></aside>
+</main>
+<div class="below">
+  <div class="card"><h2>Trends</h2><canvas id="trend"></canvas></div>
+  <div class="card"><h2>Event log</h2><ul class="log" id="log"><li class="muted">Events appear here during the run.</li></ul></div>
+</div>
+
+<dialog id="briefDlg"><div class="dlg brief">
+  <h2>Client brief: fill the water tank</h2>
+  <p>Our new storage tank T-101 needs a feed system. Fill it from empty to <b data-u="L:3.0"></b> within 60 minutes, then hold it at <b data-u="L:3.0"></b> ±<span data-u="L:0.15"></span> while our users draw water. Keep it safe, and keep the lifetime cost low.</p>
+  <dl>
+    <dt>Supply</dt><dd>Open sump S-100 at grade, water at 20 °C</dd>
+    <dt>Tank</dt><dd>Atmospheric, <span data-u="L:3.0"></span> diameter, <span data-u="L:3.6"></span> tall. Vent and overflow (at <span data-u="L:3.5"></span>) already fitted</dd>
+    <dt>Feed line</dt><dd>80 mm pipe, 60 m long, entering the tank top at <span data-u="L:3.6"></span>. Design pressure <span data-u="P:3.5"></span></dd>
+    <dt>Demand</dt><dd>None during the fill. Then <span data-u="Q:23"></span>, stepping to <span data-u="Q:34"></span>, a short shutdown, then back to <span data-u="Q:23"></span></dd>
+    <dt>Cost basis</dt><dd>Installed capital plus 10 years of electricity at $0.095/kWh, discounted at 8%</dd>
+  </dl>
+  <p id="proNote" class="muted"></p>
+  <p class="muted">Scoring: safety 40%, performance 35%, cost 25%. Any overflow, overpressure or damaged pump fails the level.</p>
+  <div class="acts"><button class="primary" id="briefGo">Start designing</button></div>
+</div></dialog>
+
+<dialog id="resDlg"><div class="dlg" id="res"></div></dialog>
+
+<script>
+// ===== Simulation and scoring engine (pure, no DOM) =====
+const G = 9.81, RHO = 998;
+const CEPCI = 812 / 532.9;           // Towler & Sinnott Jan-2010 basis -> 2025
+const ELEC = 0.095;                  // $/kWh
+const HOURS = 8000, PVF = 6.71;      // h/yr, 10 yr at 8%
+const HAND = 4;
+
+const L1 = {
+  tankDia: 3.0, tankH: 3.6, inletElev: 3.6, overflowAt: 3.5, span: 3.6,
+  area: Math.PI * 1.5 * 1.5,
+  pipe: { L: 60, D: 0.0779, f: 0.02, K: 8 },
+  designP: 3.5, sp: 3.0, band: 0.15, reach: 2.95,
+  fillLimit: 3600,
+  overflowC: 2650,
+};
+
+const PUMPS = [
+  { Q: 25, H: 15 }, { Q: 45, H: 15 }, { Q: 70, H: 15 },
+  { Q: 25, H: 35 }, { Q: 45, H: 35 }, { Q: 70, H: 35 },
+];
+const KVS = [20, 60, 120];
+const ORIFICES = [
+  { l: 'D', a: 0.71, c: 3000 }, { l: 'E', a: 1.26, c: 3300 }, { l: 'F', a: 1.98, c: 3700 },
+  { l: 'G', a: 3.24, c: 4300 }, { l: 'H', a: 5.06, c: 5200 }, { l: 'J', a: 8.30, c: 6500 },
+];
+const PSV_SETS = [2.0, 2.5, 3.0, 3.5];
+const TUNINGS = [
+  { id: 'gentle', name: 'Gentle', kc: 1, ti: 10 },
+  { id: 'medium', name: 'Medium', kc: 8, ti: 2 },
+  { id: 'aggressive', name: 'Aggressive', kc: 40, ti: 0.1 },
+  { id: 'ponly', name: 'P only', kc: 8, ti: 0 },
+];
+const MOTORS = [0.75, 1.1, 1.5, 2.2, 3, 4, 5.5, 7.5, 11, 15, 18.5, 22, 30];
+const CV_COST = { 20: 6000, 60: 9000, 120: 14000 };
+
+const pipeK = (() => {
+  const p = L1.pipe, A = Math.PI * p.D * p.D / 4;
+  // head (m) = k * Q^2 with Q in m3/h
+  return (p.f * p.L / p.D + p.K) / (2 * G) / Math.pow(3600 * A, 2);
+})();
+const SUCK = 0.5 / (45 * 45);
+
+const pumpH0 = p => 1.2 * p.H;
+const pumpK = p => 0.2 * p.H / (p.Q * p.Q);
+const pumpHead = (p, Q, s) => pumpH0(p) * s * s - pumpK(p) * Q * Q;
+const pumpEff = (p, Q, s) => { const q = Q / (p.Q * Math.max(s, 0.05)); return Math.max(0.12, 0.65 * (1 - (q - 1) * (q - 1))); };
+const npshr = (p, Q, s) => { const q = Q / (p.Q * Math.max(s, 0.05)); return (2 + 3 * q * q * q) * s * s; };
+const ratedShaftKW = p => RHO * G * (p.Q / 3600) * p.H / 0.65 / 1000;
+const motorKW = p => MOTORS.find(m => m >= 1.1 * ratedShaftKW(p)) || 30;
+const barToHead = b => b * 1e5 / (RHO * G);
+const headToBar = h => h * RHO * G / 1e5;
+const shutoffBar = p => headToBar(pumpH0(p));
+const kvAt = (kv, x) => x <= 0 ? 0 : x < 0.02 ? kv * Math.pow(50, -0.98) * x / 0.02 : kv * Math.pow(50, x - 1);
+
+function psvCapacity(aCm2, pBar) { // m3/h at full lift
+  return 0.62 * aCm2 * 1e-4 * Math.sqrt(2 * Math.max(pBar, 0) * 1e5 / RHO) * 3600;
+}
+function psvRequiredArea(p, set) { // cm2 for relieving at 110% of set
+  const pr = set * 1.1, h = barToHead(pr);
+  const Q = Math.sqrt(Math.max(0, (pumpH0(p) - h) / pumpK(p)));
+  return Q / (0.62 * 1e-4 * Math.sqrt(2 * pr * 1e5 / RHO) * 3600);
+}
+function autoOrifice(p, set) {
+  const need = psvRequiredArea(p, set);
+  return (ORIFICES.find(o => o.a >= need) || ORIFICES[ORIFICES.length - 1]).l;
+}
+
+// ---------- costs ----------
+function costItems(d) {
+  const items = [];
+  if (d.pump) {
+    const Ls = d.pump.Q / 3.6, kw = motorKW(d.pump);
+    items.push({ name: `Pump P-101, ⟨Q:${d.pump.Q}⟩ at ⟨H:${d.pump.H}⟩`, c: HAND * CEPCI * (8000 + 240 * Math.pow(Ls, 0.9)) });
+    items.push({ name: `Motor, ⟨W:${kw}⟩`, c: HAND * CEPCI * Math.max(800, -1100 + 2100 * Math.pow(kw, 0.6)) });
+    if (d.topo.licTarget === 'pump') items.push({ name: 'Variable speed drive', c: 2 * (3000 + 250 * kw) });
+    if (d.pump.minflow) items.push({ name: 'Minimum flow recirculation', c: HAND * 4000 });
+  }
+  if (d.cv) items.push({ name: `Control valve LV-101, Kv ${d.cv.kv}`, c: HAND * CV_COST[d.cv.kv] });
+  if (d.lic) {
+    items.push({ name: 'Level transmitter and controller', c: HAND * 5000 });
+    if (d.lic.lah != null) items.push({ name: 'High level alarm', c: HAND * 1000 });
+  }
+  if (d.lshh) items.push({ name: 'High-high level switch and trip', c: HAND * 4500 });
+  if (d.psv) {
+    const o = ORIFICES.find(o => o.l === psvLetter(d));
+    items.push({ name: `Relief valve PSV-101, orifice ${o.l}`, c: HAND * o.c });
+  }
+  return items;
+}
+function psvLetter(d) { return d.psv.orifice === 'auto' ? autoOrifice(d.pump || PUMPS[1], d.psv.set) : d.psv.orifice; }
+
+// ---------- validation ----------
+function validate(d) {
+  const errs = [], warns = [];
+  const t = d.topo;
+  if (!t.pathOK) errs.push('Water cannot reach the tank yet. Connect the supply to the pump suction, then onward to the tank inlet.');
+  else if (!d.pump) errs.push('The feed line has no pump. The tank inlet is ⟨L:3.6⟩ above the supply, so water needs a pump.');
+  if (d.lic && !t.licMeasured) warns.push('LIC-101 has no measurement. Connect its input to the level tap on the tank.');
+  if (d.lic && !t.licTarget) warns.push('LIC-101 output goes nowhere. Connect it to the control valve (or the pump, for speed control).');
+  if (d.cv && !t.cvOnPath) warns.push('LV-101 is not on the feed line, so it does nothing.');
+  if (d.lshh && (!t.lshhMeasured || !t.lshhTarget)) warns.push('LSHH-101 must be connected to the level tap and to the pump to trip it.');
+  if (d.psv && !t.psvOnDischarge) warns.push('PSV-101 is not connected to the pump discharge, so it protects nothing.');
+  if (d.psv && t.psvOnDischarge && !t.psvToSump) warns.push('PSV-101 outlet is not piped anywhere. It will discharge to grade.');
+  if (!d.lic) warns.push('There is no level controller, so nothing will stop the tank filling.');
+  return { errs, warns };
+}
+
+// ---------- simulation ----------
+function lcg(seed) { let s = seed >>> 0; return () => ((s = (1664525 * s + 1013904223) >>> 0) / 4294967296); }
+
+function createSim(d, mode) {
+  const pro = mode === 'pro';
+  const t = d.topo;
+  const p = d.pump;
+  const cvActive = d.cv && t.cvOnPath;
+  const cvSuction = cvActive && t.order[0] === 'cv';
+  const licOK = d.lic && t.licMeasured && t.licTarget;
+  const lshhOK = d.lshh && t.lshhMeasured && t.lshhTarget;
+  const psvOK = d.psv && t.psvOnDischarge;
+  const psvA = psvOK ? ORIFICES.find(o => o.l === psvLetter(d)).a : 0;
+  const recK = p && p.minflow ? (0.15 * p.Q) / Math.sqrt(p.H) : 0;
+  const rnd = lcg(12345);
+  const st = {
+    t: 0, level: 0, ltRead: 0, ltFailed: false, x: 0, op: 100, integ: 0, speed: 1,
+    tripped: false, reach: null, demand: 0, Qp: 0, Qm: 0, Qr: 0, Qrec: 0, Qof: 0, Pd: 0,
+    npsha: 10, npshr: 0, kw: 0, lahOn: false, events: [], log: [], hist: [], phase: 'fill',
+    cav: 0, dead: 0, done: false,
+  };
+  const ev = (kind, text) => st.events.push({ t: st.t, kind, text });
+  const acc = { inBand: 0, win: 0, energy: 0, ewin: 0, overP: false, overPP: false, overflow: false, cavT: 0, deadT: 0, psvNormal: false, nuisance: false, empty: false, maxP: 0, maxL: 0, lshhSaved: false, travel: 0 };
+  const endAfter = (pro ? 62 : 50) * 60;
+  const faultAt = 44 * 60;
+
+  function demandAt(rel) {
+    if (rel < 0) return 0;
+    if (rel < 20 * 60) return 23;
+    if (rel < 35 * 60) return 34;
+    if (rel < 40 * 60) return 0;
+    return 23;
+  }
+
+  function solve() {
+    if (!p || !t.pathOK || st.tripped) return { Qp: 0, Qm: 0, Qr: 0, Qrec: 0, Pd: 0, hs: -0, s: 0 };
+    let s = st.speed;
+    if (s <= 0) return { Qp: 0, Qm: 0, Qr: 0, Qrec: 0, Pd: 0, hs: 0, s: 0 };
+    const kvx = cvActive ? kvAt(d.cv.kv, st.x) : Infinity;
+    const kValve = cvActive ? (kvx > 0 ? barToHead(1) / (kvx * kvx) : Infinity) : 0;
+    const cavF = st.cav > 0 ? 0.75 : 1;
+    const calc = Qp => {
+      const hs = -(SUCK + (cvSuction ? kValve : 0)) * Qp * Qp;
+      if (!isFinite(hs)) return null;
+      const hd = hs + cavF * pumpHead(p, Qp, s);
+      const R = pipeK + (cvActive && !cvSuction ? kValve : 0);
+      const Qm = isFinite(R) ? Math.sqrt(Math.max(0, hd - L1.inletElev) / R) : 0;
+      const pd = Math.max(0, headToBar(hd));
+      let Qr = 0;
+      if (psvOK && pd > d.psv.set) Qr = psvCapacity(psvA, pd) * Math.min(1, (pd - d.psv.set) / (0.1 * d.psv.set));
+      const Qrec = recK ? recK * Math.sqrt(Math.max(0, hd)) : 0;
+      return { hs, hd, Qm, Qr, Qrec, pd };
+    };
+    if (cvSuction && !isFinite(kValve)) return { Qp: 0, Qm: 0, Qr: 0, Qrec: 0, Pd: 0, hs: -10, s };
+    let lo = 0, hi = 3 * p.Q * s + 1, r;
+    for (let i = 0; i < 50; i++) {
+      const mid = (lo + hi) / 2; r = calc(mid);
+      const f = mid - r.Qm - r.Qr - r.Qrec;
+      if (f > 0) hi = mid; else lo = mid;
+    }
+    const Qp = (lo + hi) / 2; r = calc(Qp);
+    return { Qp, Qm: r.Qm, Qr: r.Qr, Qrec: r.Qrec, Pd: r.pd, hs: r.hs, s };
+  }
+
+  function step(dt) {
+    if (st.done) return;
+    // demand & phase
+    if (st.reach == null && (st.level >= L1.reach || st.t >= L1.fillLimit)) {
+      st.reach = st.t; st.phase = 'operate';
+      ev('info', st.level >= L1.reach ? 'Tank reached ⟨L:3.0⟩. Users start drawing ⟨Q:23⟩.' : 'The 60 minute fill deadline passed before the tank reached ⟨L:3.0⟩. Users start drawing water anyway.');
+    }
+    const rel = st.reach == null ? -1 : st.t - st.reach;
+    const dem = demandAt(rel);
+    if (dem !== st.demand) {
+      if (rel > 0) ev('info', dem === 0 ? 'Users shut off. Demand drops to zero.' : `Demand changes to ⟨Q:${dem}⟩.`);
+      st.demand = dem;
+    }
+    if (pro && !st.ltFailed && rel >= faultAt) { st.ltFailed = true; st.ltStuck = 2.6; ev('fault', 'Fault: level transmitter LT-101 fails and reads a steady ⟨L:2.6⟩.'); }
+    // transmitter
+    const noise = (rnd() - 0.5) * 0.02;
+    st.ltRead += (st.level + noise - st.ltRead) * Math.min(1, dt / 2);
+    const pv = st.ltFailed ? st.ltStuck : st.ltRead;
+    // controller
+    if (licOK) {
+      const e = (d.lic.sp - pv) / L1.span * 100 * (d.lic.action === 'direct' ? -1 : 1);
+      const ti = d.lic.ti * 60;
+      let op = d.lic.kc * e + (ti > 0 ? st.integ : 50);
+      if (ti > 0) {
+        const cand = st.integ + d.lic.kc * e * dt / ti;
+        const opc = d.lic.kc * e + cand;
+        if (!((opc > 100 && e > 0) || (opc < 0 && e < 0))) st.integ = cand;
+        op = d.lic.kc * e + st.integ;
+      }
+      st.op = Math.max(0, Math.min(100, op));
+      if (d.lic.lah != null) {
+        const on = pv >= d.lic.lah;
+        if (on && !st.lahOn) ev('alarm', `LAH-101 high level alarm at ⟨L:${pv.toFixed(2)}⟩.`);
+        st.lahOn = on;
+      }
+    } else st.op = 100;
+    const toValve = licOK && t.licTarget === 'cv';
+    const toPump = licOK && t.licTarget === 'pump';
+    if (cvActive) {
+      const target = toValve ? st.op / 100 : 1;
+      const dx = Math.max(-0.1 * dt, Math.min(0.1 * dt, (target - st.x) * Math.min(1, dt / 3)));
+      const nx = Math.max(0, Math.min(1, st.x + dx)); if (st.reach != null) acc.travel += Math.abs(nx - st.x); st.x = nx;
+    }
+    const ns = toPump ? (st.op < 2 ? 0 : Math.max(0.3, st.op / 100)) : 1; if (toPump && st.reach != null) acc.travel += Math.abs(ns - st.speed); st.speed = ns;
+    // LSHH
+    if (lshhOK && !st.tripped && st.level >= d.lshh.set) {
+      st.tripped = true;
+      ev('trip', `LSHH-101 tripped pump P-101 at ⟨L:${st.level.toFixed(2)}⟩.`);
+      if (st.ltFailed) acc.lshhSaved = true; else acc.nuisance = true;
+    }
+    // hydraulics
+    const h = solve();
+    Object.assign(st, { Qp: h.Qp, Qm: h.Qm, Qr: h.Qr, Qrec: h.Qrec, Pd: h.Pd });
+    if (p && h.s > 0) {
+      st.npsha = 10.09 + h.hs; st.npshr = npshr(p, h.Qp, h.s);
+      if (st.npsha < st.npshr) { if (st.cav === 0) ev('bad', 'Pump P-101 is cavitating: NPSH available is below NPSH required.'); st.cav += dt; acc.cavT += dt; } else st.cav = 0;
+      const shaft = RHO * G * (h.Qp / 3600) * Math.max(0, pumpHead(p, h.Qp, h.s)) / pumpEff(p, h.Qp, h.s) / 1000;
+      st.kw = Math.max(shaft, 0.35 * ratedShaftKW(p) * h.s ** 3) / 0.9 / (toPump ? 0.97 : 1);
+      if (h.Qp < 0.1 * p.Q * h.s && h.s > 0.5) { st.dead += dt; if (st.dead > 120 && st.dead - dt <= 120) ev(pro ? 'bad' : 'info', 'Pump P-101 has run against a closed valve for 2 minutes and is heating up.'); acc.deadT = Math.max(acc.deadT, st.dead); } else st.dead = 0;
+    } else { st.kw = 0; st.npshr = 0; st.dead = 0; st.cav = 0; }
+    // pressure checks
+    acc.maxP = Math.max(acc.maxP, st.Pd);
+    if (st.Pd > L1.designP + 0.01 && !psvOK && !acc.overP) { acc.overP = true; ev('fail', `Overpressure: pump discharge reached ⟨P:${st.Pd.toFixed(2)}⟩, above the ⟨P:3.5⟩ line rating, with no relief valve.`); }
+    if (psvOK && st.Pd > L1.designP * 1.1 + 0.01 && !acc.overPP) { acc.overPP = true; ev('fail', `Overpressure: discharge reached ⟨P:${st.Pd.toFixed(2)}⟩. PSV-101 is too small to hold pressure within 110% of design.`); }
+    if (st.Qr > 0.05 && rel < 35 * 60 && !acc.psvNormal) { acc.psvNormal = true; ev('bad', 'PSV-101 lifted during normal operation. Its set pressure is too close to the operating pressure.'); }
+    // inventory
+    const qout = st.demand * Math.min(1, st.level / 0.05);
+    st.Qof = st.level > L1.overflowAt ? L1.overflowC * Math.pow(st.level - L1.overflowAt, 1.5) : 0;
+    if (st.Qof > 0.05 && !acc.overflow) { acc.overflow = true; ev('fail', 'Tank T-101 overflowed to drain.'); }
+    st.level = Math.max(0, st.level + (st.Qm - qout - st.Qof) / 3600 * dt / L1.area);
+    acc.maxL = Math.max(acc.maxL, st.level);
+    // accumulate
+    if (rel >= 0) {
+      const scored = !pro || rel < faultAt;
+      if (scored) {
+        acc.win += dt;
+        if (Math.abs(st.level - L1.sp) <= L1.band) acc.inBand += dt;
+        if (st.level < 0.1 && st.demand > 0) acc.empty = true;
+        acc.energy += st.kw * dt; acc.ewin += dt;
+      }
+    }
+    st.t += dt;
+    if (Math.round(st.t) % 10 === 0) st.hist.push({ t: st.t, L: st.level, sp: d.lic ? d.lic.sp : L1.sp, Qm: st.Qm, dem: st.demand, Pd: st.Pd, x: st.x, op: st.op });
+    if (st.reach != null && rel >= endAfter) { st.done = true; }
+    if (st.t > L1.fillLimit + endAfter + 60) st.done = true;
+  }
+  return { st, acc, step, design: d, mode };
+}
+
+function runToEnd(sim) { let n = 0; while (!sim.st.done && n < 20000) { sim.step(1); n++; } return sim; }
+
+// ---------- reference designs ----------
+function referenceDesign(mode) {
+  const pro = mode === 'pro';
+  return {
+    pump: { Q: 45, H: 15, minflow: pro },
+    cv: { kv: 60, fail: 'FC' },
+    lic: { sp: 3.0, kc: 8, ti: 2, action: 'reverse', lah: 3.3 },
+    lshh: pro ? { set: 3.42 } : null,
+    psv: null,
+    topo: { pathOK: true, order: ['pump', 'cv'], cvOnPath: true, licMeasured: true, licTarget: 'cv', lshhMeasured: pro, lshhTarget: pro ? 'pump' : null, psvOnDischarge: false, psvToSump: false },
+  };
+}
+
+function lifecycle(sim) {
+  const capex = costItems(sim.design).reduce((a, b) => a + b.c, 0);
+  const avgKW = sim.acc.ewin > 0 ? sim.acc.energy / sim.acc.ewin : 0;
+  const opexYr = avgKW * HOURS * ELEC;
+  return { capex, avgKW, opexYr, opexPV: opexYr * PVF, total: capex + opexYr * PVF };
+}
+
+// ---------- scoring ----------
+function score(sim, refTotal) {
+  const d = sim.design, a = sim.acc, st = sim.st, pro = sim.mode === 'pro';
+  const f = [];
+  const fails = [];
+  let S = 100;
+  const pen = (n, text) => { S -= n; f.push({ k: 'bad', t: text, n: -n }); };
+  const good = text => f.push({ k: 'good', t: text });
+  // design checks
+  if (d.pump) {
+    const so = shutoffBar(d.pump);
+    if (so > L1.designP) {
+      if (!(d.psv && d.topo.psvOnDischarge)) pen(30, `The pump can reach ⟨P:${so.toFixed(2)}⟩ at shutoff, above the ⟨P:3.5⟩ line rating, but has no relief valve.`);
+      else good('The relief valve protects the line from the pump’s shutoff pressure.');
+    } else if (d.psv) f.push({ k: 'info', t: `A relief valve was not needed: this pump shuts off at only ⟨P:${so.toFixed(2)}⟩, below the ⟨P:3.5⟩ rating.` });
+    else good(`No relief valve needed: the pump shuts off at ⟨P:${so.toFixed(2)}⟩, below the ⟨P:3.5⟩ line rating.`);
+  }
+  if (d.psv && d.topo.psvOnDischarge && !d.topo.psvToSump) pen(10, 'The relief valve discharges to grade. Pipe it back to the supply sump.');
+  if (d.cv) { if (d.cv.fail === 'FO') pen(15, 'The level valve fails open. On air or signal loss it would overfill the tank. Feed valves should fail closed.'); else good('The level valve fails closed, the safe position for a tank feed.'); }
+  if (!d.lic || d.lic.lah == null) pen(10, 'No high level alarm. The operator gets no warning before an overflow.');
+  else good('A high level alarm warns the operator before an overflow.');
+  if (pro) {
+    if (!d.lshh) pen(15, 'No independent high-high level trip. One failed transmitter can overflow the tank.');
+    else if (d.lic && d.lic.lah != null && d.lshh.set <= d.lic.lah) pen(5, 'The trip is set at or below the alarm, so the operator gets no time to act first.');
+    if (d.lic && d.lic.action === 'direct') f.push({ k: 'info', t: 'The controller was direct acting. A feed valve on level control needs reverse action.' });
+  }
+  if (d.topo.order && d.topo.order[0] === 'cv') f.push({ k: 'info', t: 'The control valve is on the pump suction. Throttling the suction starves the pump and causes cavitation. Put control valves on the discharge.' });
+  // run events
+  if (a.overP) fails.push('The line was overpressured with no relief valve.');
+  if (a.overPP) fails.push('The relief valve was too small to hold pressure.');
+  if (a.overflow) fails.push('The tank overflowed.');
+  if (a.cavT > 300) fails.push(`The pump cavitated for ${Math.round(a.cavT / 60)} min and damaged its impeller. A pump pushed far past its rated flow runs off the end of its curve.`);
+  else if (a.cavT > 30) pen(20, `The pump cavitated for ${Math.round(a.cavT / 60 * 10) / 10} min, which damages the impeller.`);
+  if (pro && a.deadT > 120) pen(10, 'The pump ran deadheaded against a closed valve. Add minimum flow recirculation or stop the pump.');
+  if (a.psvNormal) pen(10, 'The relief valve lifted in normal operation, wasting water and wearing the valve.');
+  if (a.nuisance) pen(5, 'The high-high trip fired during normal operation (a nuisance trip). Set it higher or tune the controller.');
+  if (a.lshhSaved) good('The independent high-high trip stopped the pump when the transmitter failed, preventing an overflow.');
+  if (a.empty) f.push({ k: 'bad', t: 'The tank ran dry and users lost supply.' });
+  S = Math.max(0, S);
+  if (fails.length) S = 0;
+  // performance
+  const frac = a.win > 0 ? a.inBand / a.win : 0;
+  const tf = st.reach != null && st.level >= 0 ? st.reach : L1.fillLimit;
+  const reached = sim.st.events.some(e => e.text.startsWith('Tank reached'));
+  const fillS = !reached ? 0 : tf <= 2400 ? 1 : Math.max(0, (3600 - tf) / 1200);
+  const smooth = Math.max(0, Math.min(1, 1 - (a.travel - 8) / 24));
+  const P = Math.round(60 * frac + 25 * fillS + 15 * smooth);
+  if (smooth < 0.7) f.push({ k: 'bad', t: `The control valve moved ${a.travel.toFixed(0)} full strokes. Tuning this aggressive amplifies noise and wears the valve.` });
+  f.push({ k: frac > 0.8 ? 'good' : 'bad', t: `Level stayed within ⟨L:3.0⟩ ±⟨L:0.15⟩ for ${Math.round(frac * 100)}% of the operating period.` });
+  f.push({ k: fillS === 1 ? 'good' : 'bad', t: reached ? `The tank filled in ${Math.round(tf / 60)} min (target 40 min, limit 60 min).` : 'The tank never reached ⟨L:3.0⟩ within 60 minutes.' });
+  // cost
+  const lc = lifecycle(sim);
+  const C = Math.round(Math.min(100, 80 * refTotal / lc.total));
+  const total = Math.round(0.4 * S + 0.35 * P + 0.25 * C);
+  const pass = !fails.length && P >= 50 && S >= 50;
+  const stars = !pass ? 0 : total >= 93 ? 3 : total >= 80 ? 2 : 1;
+  return { S, P, C, total, pass, stars, fails, findings: f, lc, frac, tf, reached, travel: a.travel };
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { L1, PUMPS, KVS, ORIFICES, PSV_SETS, TUNINGS, createSim, runToEnd, referenceDesign, score, lifecycle, costItems, validate, shutoffBar, autoOrifice, psvRequiredArea, motorKW, CEPCI };
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let units = 'si', mode = 'student';
+try { units = localStorage.getItem('pp-units') || 'si'; mode = localStorage.getItem('pp-mode') || 'student'; } catch (e) {}
+
+// ---------- units ----------
+const U = {
+  L: v => units === 'si' ? `${(+v).toFixed(2)} m` : `${(v * 3.2808).toFixed(2)} ft`,
+  H: v => units === 'si' ? `${(+v).toFixed(0)} m` : `${(v * 3.2808).toFixed(0)} ft`,
+  Q: v => units === 'si' ? `${(+v).toFixed(v < 10 ? 1 : 0)} m³/h` : `${(v * 4.4029).toFixed(0)} gpm`,
+  P: v => units === 'si' ? `${(+v).toFixed(2)} barg` : `${(v * 14.504).toFixed(1)} psig`,
+  W: v => units === 'si' ? `${(+v).toFixed(1)} kW` : `${(v * 1.341).toFixed(1)} hp`,
+  A: v => units === 'si' ? `${(+v).toFixed(2)} cm²` : `${(v * 0.155).toFixed(3)} in²`,
+};
+const fmtText = s => esc(s).replace(/⟨([LHQPWA]):([\d.\-]+)⟩/g, (_, k, v) => U[k](parseFloat(v)));
+const money = v => '$' + Math.round(v).toLocaleString('en-US');
+
+// ---------- item library ----------
+const LIB = {
+  pump: { name: 'Centrifugal pump', tag: 'P-101', note: 'Lifts water and builds pressure', ports: { in: [-28, 0, 'p', 'in'], out: [0, -28, 'p', 'out'], sig: [24, 22, 's', 'in'] } },
+  cv: { name: 'Control valve', tag: 'LV-101', note: 'Throttles flow on a signal', ports: { in: [-28, 0, 'p', 'in'], out: [28, 0, 'p', 'out'], sig: [0, -40, 's', 'in'] } },
+  lic: { name: 'Level controller', tag: 'LIC-101', note: 'Transmitter + PID controller', ports: { pv: [-22, 0, 's', 'in'], op: [22, 0, 's', 'out'] } },
+  lshh: { name: 'High-high level trip', tag: 'LSHH-101', note: 'Independent switch, stops the pump', ports: { pv: [-22, 0, 's', 'in'], trip: [22, 0, 's', 'out'] } },
+  psv: { name: 'Relief valve', tag: 'PSV-101', note: 'Opens above its set pressure', ports: { in: [0, 26, 'p', 'in'], out: [26, 0, 'p', 'out'] } },
+};
+const FIXED = {
+  sump: { tag: 'S-100', ports: { out: [170, 432, 'p', 'out'], ret: [70, 392, 'p', 'in'] } },
+  tank: { tag: 'T-101', ports: { in: [790, 132, 'p', 'in'], lt: [758, 330, 's', 'out'] } },
+};
+const ALLOWED = [ // from.type.port -> to.type.port
+  'sump.out>pump.in', 'sump.out>cv.in', 'pump.out>cv.in', 'pump.out>tank.in', 'cv.out>tank.in', 'cv.out>pump.in',
+  'pump.out>psv.in', 'psv.out>sump.ret', 'tank.lt>lic.pv', 'tank.lt>lshh.pv', 'lic.op>cv.sig', 'lic.op>pump.sig', 'lshh.trip>pump.sig',
+];
+const MULTI_IN = { 'sump.ret': 1, 'pump.sig': 1 };
+const MULTI_OUT = { 'tank.lt': 1, 'pump.out': 1 };
+
+const defCfg = {
+  pump: () => ({ Q: 45, H: 15, minflow: false }),
+  cv: () => ({ kv: 60, fail: 'FC' }),
+  lic: () => ({ sp: 3.0, tuning: 'medium', kc: 8, ti: 2, action: 'reverse', lah: 3.3 }),
+  lshh: () => ({ set: 3.45 }),
+  psv: () => ({ set: 3.5, orifice: 'auto' }),
+};
+const defPos = { pump: [270, 432], cv: [520, 300], lic: [600, 200], lshh: [640, 420], psv: [270, 300] };
+
+let S = { items: {}, edges: [] };
+try { const j = JSON.parse(localStorage.getItem('pp-l1') || 'null'); if (j && j.items && j.edges) S = j; } catch (e) {}
+let sel = null, armed = null, running = null, paused = false, lastRes = null;
+
+function save() { try { localStorage.setItem('pp-l1', JSON.stringify(S)); } catch (e) {} }
+
+// ---------- geometry ----------
+function portPos(id, port) {
+  if (FIXED[id]) { const p = FIXED[id].ports[port]; return [p[0], p[1]]; }
+  const it = S.items[id], p = LIB[id].ports[port];
+  return [it.x + p[0], it.y + p[1]];
+}
+function portDef(id, port) { return (FIXED[id] || LIB[id]).ports[port]; }
+function pathD(a, b, kind) {
+  const [x1, y1] = a, [x2, y2] = b;
+  if (Math.abs(y1 - y2) < 2 || Math.abs(x1 - x2) < 2) return `M${x1} ${y1}L${x2} ${y2}`;
+  const mx = Math.round((x1 + x2) / 2);
+  return kind === 'v' ? `M${x1} ${y1}V${y2}H${x2}` : `M${x1} ${y1}H${mx}V${y2}H${x2}`;
+}
+function edgePath(e) {
+  const a = portPos(e.from[0], e.from[1]), b = portPos(e.to[0], e.to[1]);
+  const vFirst = (e.from[0] === 'pump' && e.from[1] === 'out') || (e.from[0] === 'cv' && e.to[0] === 'tank') || e.to[1] === 'ret' || e.to[1] === 'sig' && e.from[0] !== 'lic';
+  if (e.to[0] === 'tank' && e.to[1] === 'in') return `M${a[0]} ${a[1]}V${b[1] - 30}H${b[0]}V${b[1]}`.replace(`V${b[1] - 30}H${b[0]}V${b[1]}`, a[1] > b[1] - 30 ? `V${b[1] - 30}H${b[0]}V${b[1]}` : `H${b[0]}V${b[1]}`);
+  if (e.to[1] === 'sig') return `M${a[0]} ${a[1]}H${b[0]}V${b[1]}`;
+  return pathD(a, b, vFirst ? 'v' : 'h');
+}
+
+// ---------- topology ----------
+function topo() {
+  const E = S.edges, has = id => !!S.items[id];
+  const from = (id, port) => E.filter(e => e.from[0] === id && e.from[1] === port);
+  const linked = (a, ap, b, bp) => E.some(e => e.from[0] === a && e.from[1] === ap && e.to[0] === b && e.to[1] === bp);
+  let order = null;
+  const walk = (id, port, seen) => {
+    for (const e of from(id, port)) {
+      const [tid, tp] = e.to;
+      if (tid === 'tank' && tp === 'in') return [...seen];
+      if ((tid === 'pump' || tid === 'cv') && tp === 'in' && !seen.includes(tid)) { const r = walk(tid, 'out', [...seen, tid]); if (r) return r; }
+    }
+    return null;
+  };
+  order = walk('sump', 'out', []);
+  return {
+    pathOK: !!order, order: order || [], cvOnPath: !!order && order.includes('cv'),
+    licMeasured: has('lic') && linked('tank', 'lt', 'lic', 'pv'),
+    licTarget: !has('lic') ? null : linked('lic', 'op', 'cv', 'sig') && has('cv') ? 'cv' : linked('lic', 'op', 'pump', 'sig') && has('pump') ? 'pump' : null,
+    lshhMeasured: has('lshh') && linked('tank', 'lt', 'lshh', 'pv'),
+    lshhTarget: has('lshh') && has('pump') && linked('lshh', 'trip', 'pump', 'sig') ? 'pump' : null,
+    psvOnDischarge: has('psv') && has('pump') && linked('pump', 'out', 'psv', 'in'),
+    psvToSump: has('psv') && linked('psv', 'out', 'sump', 'ret'),
+  };
+}
+function design() {
+  const I = S.items, c = k => I[k] && I[k].cfg;
+  const t = topo();
+  const lic = c('lic') ? { ...c('lic') } : null;
+  if (lic && mode === 'student') { const tu = TUNINGS.find(x => x.id === lic.tuning) || TUNINGS[1]; lic.kc = tu.kc; lic.ti = tu.ti; lic.action = 'reverse'; }
+  if (lic) { lic.kc = Math.max(0, +lic.kc || 0); lic.ti = Math.max(0, +lic.ti || 0); }
+  const psv = c('psv') ? { ...c('psv') } : null;
+  if (psv && mode === 'pro' && psv.orifice === 'auto') psv.orifice = 'G';
+  const pump = c('pump') ? { ...c('pump'), minflow: mode === 'pro' && c('pump').minflow } : null;
+  return { pump, cv: c('cv') ? { ...c('cv') } : null, lic, lshh: c('lshh') ? { ...c('lshh') } : null, psv, topo: t };
+}
+
+// ---------- symbols ----------
+function sym(type, it, live) {
+  const x = it.x, y = it.y;
+  if (type === 'pump') {
+    const spin = live && live.run ? ' spin' : '';
+    return `<circle class="sym" cx="${x}" cy="${y}" r="24"/><path class="sym" d="M${x - 24} ${y}L${x} ${y - 24}" style="fill:none"/><path d="M${x - 14} ${y + 26}L${x - 20} ${y + 36}H${x + 20}L${x + 14} ${y + 26}" class="sym"/><g class="${spin}"><path d="M${x - 10} ${y}L${x + 10} ${y}M${x} ${y - 10}L${x} ${y + 10}" stroke="var(--line)" stroke-width="2"/></g>
+    <text class="tag" x="${x - 30}" y="${y + 54}">P-101</text>${live && live.vfd ? `<text class="small" x="${x + 22}" y="${y + 54}">VFD</text>` : ''}${live && live.trip ? `<text class="alarm" x="${x - 30}" y="${y - 34}">TRIPPED</text>` : ''}`;
+  }
+  if (type === 'cv') {
+    const op = live ? live.x : 1, f = `rgba(42,125,225,${0.15 + 0.6 * op})`;
+    return `<path class="sym" d="M${x - 20} ${y - 13}L${x + 20} ${y + 13}V${y - 13}L${x - 20} ${y + 13}Z" style="fill:${live ? f : 'var(--paper)'}"/><path class="sym" d="M${x} ${y}V${y - 26}" style="fill:none"/><path class="sym" d="M${x - 15} ${y - 26}A15 12 0 0 1 ${x + 15} ${y - 26}Z"/>
+    <text class="tag" x="${x - 26}" y="${y + 32}">LV-101</text><text class="small" x="${x + 18}" y="${y - 30}">${it.cfg.fail}</text>${live ? `<text class="small" x="${x - 26}" y="${y + 46}">${Math.round(op * 100)}% open</text>` : ''}`;
+  }
+  if (type === 'lic' || type === 'lshh') {
+    const a = type === 'lic' ? 'LIC' : 'LSHH';
+    const alarm = live && (type === 'lic' ? live.lah : live.trip);
+    return `<circle class="sym" cx="${x}" cy="${y}" r="21"/><path d="M${x - 21} ${y}H${x + 21}" stroke="var(--line)" stroke-width="1.5"/>
+    <text x="${x}" y="${y - 5}" text-anchor="middle" style="font-size:${type === 'lic' ? 12 : 10.5}px;font-weight:600">${a}</text><text x="${x}" y="${y + 14}" text-anchor="middle" style="font-size:11px">101</text>
+    ${type === 'lic' && it.cfg.lah != null ? `<text class="${alarm ? 'alarm' : 'small'}" x="${x + 24}" y="${y - 18}">LAH</text>` : ''}${type === 'lshh' && alarm ? `<text class="alarm" x="${x - 20}" y="${y - 28}">TRIP</text>` : ''}`;
+  }
+  if (type === 'psv') {
+    const lift = live && live.relief;
+    return `<path class="sym" d="M${x - 12} ${y + 24}L${x} ${y}L${x + 12} ${y + 24}Z"/><path class="sym" d="M${x + 24} ${y - 12}L${x} ${y}L${x + 24} ${y + 12}Z"/><path d="M${x} ${y}V${y - 26}M${x - 7} ${y - 8}L${x + 7} ${y - 12}L${x - 7} ${y - 16}L${x + 7} ${y - 20}" stroke="var(--line)" stroke-width="1.6" fill="none"/>
+    <text class="tag" x="${x - 44}" y="${y - 30}">PSV-101</text>${lift ? `<text class="alarm" x="${x + 30}" y="${y - 14}">LIFTING</text>` : `<text class="small" x="${x + 30}" y="${y - 14}">${U.P(it.cfg.set)}</text>`}`;
+  }
+  return '';
+}
+const levelY = L => 460 - Math.min(L, 3.6) / 3.6 * 320;
+function fixedArt(live) {
+  const L = live ? live.L : 0;
+  const ly = levelY(L);
+  const spY = levelY(3.0), ofY = levelY(3.5);
+  return `
+  <defs><pattern id="gr" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--grid)"/></pattern>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--line)"/></marker></defs>
+  <rect width="1000" height="560" fill="url(#gr)"/>
+  <path d="M30 400V470H170V400" class="sym" style="fill:none"/><rect x="32" y="415" width="136" height="53" fill="var(--waterf)"/><path d="M32 415H168" stroke="var(--water)" stroke-width="2"/>
+  <text class="tag" x="40" y="495">S-100 Supply sump</text><text class="small" x="40" y="511">Water, 20 °C, at grade</text>
+  <rect x="770" y="140" width="160" height="320" class="sym"/><path d="M770 140L850 120L930 140" class="sym" style="fill:var(--paper)"/>
+  <rect x="772" y="${ly}" width="156" height="${459 - ly}" fill="var(--waterf)"/><path d="M772 ${ly}H928" stroke="var(--water)" stroke-width="2"/>
+  <path d="M928 ${spY}H940" stroke="var(--mute)"/><text class="small" x="944" y="${spY + 4}">SP</text>
+  <path d="M930 ${ofY}H962V540" class="pl" marker-end="url(#ar)"/><text class="small" x="936" y="${ofY - 6}">Overflow</text><text class="small" x="924" y="555">To drain</text>
+  <path d="M850 120V96H866V104" class="pl" style="fill:none"/><text class="small" x="872" y="106">Vent</text>
+  <path d="M850 460V510H940" class="pl" marker-end="url(#ar)"/><text class="small" x="790" y="530">To users${live ? ': ' + U.Q(live.dem) : ''}</text>
+  <text class="tag" x="790" y="300">T-101</text><text class="small" x="790" y="316">Atmospheric tank</text>
+  <text class="tag" x="790" y="${Math.max(ly - 8, 154)}" style="fill:var(--water)">${live ? U.L(L) : ''}</text>
+  <path d="M758 330H770" class="pl"/>
+  `;
+}
+function portsSvg() {
+  const out = [];
+  const all = [...Object.keys(FIXED).map(id => [id, FIXED[id].ports]), ...Object.keys(S.items).map(id => [id, LIB[id].ports])];
+  for (const [id, ports] of all) for (const pn in ports) {
+    const [x, y] = portPos(id, pn), d = ports[pn];
+    const isArmed = armed && armed[0] === id && armed[1] === pn;
+    const hot = armed && !isArmed && canLink(armed, [id, pn]);
+    out.push(`<circle class="port ${d[2] === 's' ? 'sig' : ''} ${isArmed ? 'armed' : ''} ${hot ? 'hot' : ''}" data-port="${id}.${pn}" cx="${x}" cy="${y}" r="${hot ? 8 : 6}"><title>${esc(portLabel(id, pn))}</title></circle>`);
+  }
+  return out.join('');
+}
+function portLabel(id, pn) {
+  const n = { in: 'inlet', out: 'outlet', sig: 'signal input', pv: 'measurement input', op: 'controller output', trip: 'trip output', lt: 'level tap', ret: 'return' }[pn] || pn;
+  return `${(FIXED[id] || LIB[id]).tag} ${n}`;
+}
+
+// ---------- render ----------
+function render(live) {
+  const t = topo();
+  const flowOn = live && live.run;
+  const edges = S.edges.map((e, i) => {
+    const d = edgePath(e), proc = e.kind === 'p';
+    const flowing = flowOn && proc && ((e.to[0] === 'psv' || e.from[0] === 'psv') ? live.relief : live.Qm > 0.3);
+    return `<g class="edge ${sel && sel.edge === i ? 'sel' : ''}" data-edge="${i}"><path class="${proc ? 'pl' : 'sl'}" d="${d}" ${e.to[0] === 'tank' || e.to[1] === 'ret' ? 'marker-end="url(#ar)"' : ''}/>${flowing ? `<path class="flow" d="${d}"/>` : ''}<path class="edge-hit" d="${d}"/></g>`;
+  }).join('');
+  const items = Object.keys(S.items).map(id => `<g class="item ${sel && sel.item === id ? 'sel' : ''}" data-item="${id}">${sym(id, S.items[id], live && live.sym[id])}</g>`).join('');
+  $('cv').innerHTML = fixedArt(live) + edges + items + (live ? '' : portsSvg());
+  $('tip').textContent = live ? '' : armed ? `Now click a matching port to connect ${portLabel(armed[0], armed[1])}. Press Esc to cancel.` : 'Click a palette item to place it. Drag items to move them. Click one port, then another, to draw a line. Blue ports carry water, orange ports carry signals.';
+  if (!live) { renderHints(t); renderInsp(); }
+}
+
+function renderHints(t) {
+  if (mode === 'pro') { $('hints').innerHTML = '<p class="muted">Pro mode: no hints. Read the brief and design it as you would on a real job.</p>'; return; }
+  const I = S.items;
+  const steps = [
+    [!!I.pump && S.edges.some(e => e.from[0] === 'sump' && e.to[0] === 'pump'), 'Place a pump and connect the sump outlet to its suction'],
+    [t.pathOK, 'Connect onward to the tank inlet, with the control valve on the pump discharge'],
+    [t.licMeasured && t.licTarget === 'cv', 'Place LIC-101. Connect the tank level tap to it, and its output to the valve'],
+    [!!I.pump && !!I.cv, 'Click each item to choose its size'],
+    [!!(I.lic && I.lic.cfg.lah != null), 'Think about safety: an alarm, and does the pump need a relief valve?'],
+  ];
+  $('hints').innerHTML = `<h2>Hints</h2><ol>${steps.map(([d, s]) => `<li class="${d ? 'done' : ''}">${s}</li>`).join('')}</ol>`;
+}
+
+function opt(name, val, cur, label, extra) {
+  return `<label class="opt ${String(val) === String(cur) ? 'on' : ''}"><input type="radio" name="${name}" value="${esc(val)}" ${String(val) === String(cur) ? 'checked' : ''}><span>${label}</span><span class="muted">${extra || ''}</span></label>`;
+}
+function renderInsp() {
+  const d = design();
+  const items = costItems(d), capex = items.reduce((a, b) => a + b.c, 0);
+  let h = '';
+  const it = sel && sel.item ? S.items[sel.item] : null;
+  if (sel && sel.edge != null) {
+    const e = S.edges[sel.edge];
+    h = `<h2>Line</h2><p>${esc(portLabel(...e.from))} to ${esc(portLabel(...e.to))}</p><p class="muted">${e.kind === 'p' ? 'Process line, 80 mm' : 'Instrument signal'}</p><button id="delEdge">Delete line</button>`;
+  } else if (it) {
+    const type = sel.item, c = it.cfg;
+    h = `<h2>${LIB[type].tag} · ${LIB[type].name}</h2>`;
+    if (type === 'pump') {
+      h += `<label>Rated flow and head</label><div class="opts">${PUMPS.map((p, i) => opt('pump', i, PUMPS.findIndex(q => q.Q === c.Q && q.H === c.H), `${U.Q(p.Q)} at ${U.H(p.H)}`, `${U.W(motorKW(p))}`)).join('')}</div>
+      <p class="muted">Shutoff pressure ${U.P(shutoffBar(c))}. Motor ${U.W(motorKW(c))}.</p><svg id="curve" viewBox="0 0 300 170"></svg><p class="muted" style="font-size:12.5px">Pump curve (solid) against the system curve with the valve fully open (dashed). They cross at the most flow you can get.</p>`;
+      if (mode === 'pro') h += `<label class="opt ${c.minflow ? 'on' : ''}"><input type="checkbox" id="minflow" ${c.minflow ? 'checked' : ''}><span>Minimum flow recirculation line</span><span class="muted">${money(16000)}</span></label>`;
+    }
+    if (type === 'cv') {
+      h += `<label>Valve size (Kv)</label><div class="opts">${KVS.map(k => opt('kv', k, c.kv, `Kv ${k}`, `${U.Q(k)} at 1 bar drop`)).join('')}</div>
+      <label>Fail position on loss of air or signal</label><div class="opts">${opt('fail', 'FC', c.fail, 'Fail closed (FC)')}${opt('fail', 'FO', c.fail, 'Fail open (FO)')}</div><p class="muted">Equal percentage trim.</p>`;
+    }
+    if (type === 'lic') {
+      h += `<label for="sp">Setpoint</label><select id="sp">${[2.9, 2.95, 3.0, 3.05, 3.1].map(v => `<option value="${v}" ${v === +c.sp ? 'selected' : ''}>${U.L(v)}</option>`).join('')}</select>`;
+      if (mode === 'student') h += `<label>Tuning</label><div class="opts">${TUNINGS.map(tu => opt('tuning', tu.id, c.tuning, tu.name, `Kc ${tu.kc}${tu.ti ? ', Ti ' + tu.ti + ' min' : ''}`)).join('')}</div>`;
+      else h += `<div class="row"><div><label for="kc">Gain Kc (%/%)</label><input id="kc" type="number" step="0.5" min="0" value="${esc(c.kc)}"></div><div><label for="ti">Reset Ti (min, 0 = off)</label><input id="ti" type="number" step="0.1" min="0" value="${esc(c.ti)}"></div></div>
+      <label>Action</label><div class="opts">${opt('action', 'reverse', c.action, 'Reverse', 'output falls as level rises')}${opt('action', 'direct', c.action, 'Direct', 'output rises with level')}</div>`;
+      h += `<label for="lah">High level alarm (LAH)</label><select id="lah"><option value="">None</option>${[3.15, 3.2, 3.25, 3.3, 3.35, 3.4, 3.45].map(v => `<option value="${v}" ${v === c.lah ? 'selected' : ''}>${U.L(v)}</option>`).join('')}</select>`;
+    }
+    if (type === 'lshh') h += `<label for="lshhset">Trip point</label><select id="lshhset">${[3.2, 3.25, 3.3, 3.35, 3.4, 3.45, 3.5].map(v => `<option value="${v}" ${v === c.set ? 'selected' : ''}>${U.L(v)}</option>`).join('')}</select><p class="muted">Uses its own level sensor, separate from LT-101. When it trips, it stops P-101.</p>`;
+    if (type === 'psv') {
+      const pp = d.pump || PUMPS[1];
+      h += `<label for="psvset">Set pressure</label><select id="psvset">${PSV_SETS.map(v => `<option value="${v}" ${v === c.set ? 'selected' : ''}>${U.P(v)}</option>`).join('')}</select>
+      <label>Orifice</label><div class="opts">${mode === 'student' ? opt('orif', 'auto', c.orifice, 'Auto-size for this pump', autoOrifice(pp, c.set)) : ''}${ORIFICES.map(o => opt('orif', o.l, c.orifice, `${o.l}: ${U.A(o.a)}`, U.Q(0.62 * o.a * 1e-4 * Math.sqrt(2 * c.set * 1.1e5 / 998) * 3600))).join('')}</div>
+      <p class="muted">Flow shown is capacity at 110% of set pressure.${mode === 'pro' ? ' The pump would push ' + U.Q(Math.sqrt(Math.max(0, (1.2 * pp.H - c.set * 1.1e5 / 9790) / (0.2 * pp.H / pp.Q / pp.Q)))) + ' at that pressure.' : ''}</p>`;
+    }
+    h += `<p><button id="delItem">Remove ${LIB[type].tag}</button></p>`;
+  } else {
+    h = `<h2>Inspector</h2><p class="muted">Select an item on the drawing to size and configure it.</p>`;
+  }
+  h += `<div class="cost"><span>Installed capital</span><b>${money(capex)}</b></div><details><summary class="muted" style="font-size:13.5px;cursor:pointer">Cost breakdown</summary><table>${items.map(x => `<tr><td>${fmtText(x.name)}</td><td class="n">${money(x.c)}</td></tr>`).join('') || '<tr><td class="muted">Nothing placed yet</td></tr>'}</table></details>`;
+  $('insp').innerHTML = h;
+  if (it && sel.item === 'pump') drawCurve(it.cfg, d);
+}
+function drawCurve(p, d) {
+  const svg = $('curve'); if (!svg) return;
+  const qmax = 90, hmax = 50, X = q => 34 + q / qmax * 256, Y = h => 150 - h / hmax * 140;
+  const kv = d.cv ? d.cv.kv : 1e9;
+  let pc = '', sc = '';
+  for (let q = 0; q <= qmax; q += 2) {
+    const h = 1.2 * p.H - 0.2 * p.H / (p.Q * p.Q) * q * q; if (h > 0) pc += (pc ? 'L' : 'M') + X(q).toFixed(1) + ' ' + Y(h).toFixed(1);
+    const s = 3.6 + (0.00405 + 10.2 / (kv * kv)) * q * q; if (s < hmax) sc += (sc ? 'L' : 'M') + X(q).toFixed(1) + ' ' + Y(s).toFixed(1);
+  }
+  let ax = '';
+  for (let q = 0; q <= qmax; q += 30) ax += `<text class="small" x="${X(q)}" y="166" text-anchor="middle">${units === 'si' ? q : Math.round(q * 4.4029)}</text>`;
+  for (let h = 0; h <= hmax; h += 25) ax += `<text class="small" x="28" y="${Y(h) + 4}" text-anchor="end">${units === 'si' ? h : Math.round(h * 3.28)}</text><path d="M34 ${Y(h)}H290" stroke="var(--grid)"/>`;
+  svg.innerHTML = ax + `<path d="${sc}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/><path d="${pc}" fill="none" stroke="var(--water)" stroke-width="2.5"/><text class="small" x="290" y="12" text-anchor="end">head ${units === 'si' ? 'm' : 'ft'} vs flow ${units === 'si' ? 'm³/h' : 'gpm'}</text>`;
+}
+
+// ---------- palette ----------
+function palIcon(type) {
+  const fake = { x: 22, y: 22, cfg: defCfg[type]() };
+  const inner = sym(type, fake, null).replace(/<text[\s\S]*?<\/text>/g, '');
+  return `<svg width="44" height="44" viewBox="-6 -14 56 66" aria-hidden="true">${inner}</svg>`;
+}
+function renderPalette() {
+  $('palette').innerHTML = Object.keys(LIB).map(t => `<button data-add="${t}" ${S.items[t] || running ? 'disabled' : ''}>${palIcon(t)}<span>${LIB[t].name}<small>${LIB[t].note}</small></span></button>`).join('');
+}
+
+// ---------- linking ----------
+function canLink(a, b) {
+  const ka = `${a[0]}.${a[1]}`, kb = `${b[0]}.${b[1]}`;
+  let k = null;
+  if (ALLOWED.includes(`${ka}>${kb}`)) k = [a, b]; else if (ALLOWED.includes(`${kb}>${ka}`)) k = [b, a];
+  if (!k) return null;
+  const [f, t] = k, kf = `${f[0]}.${f[1]}`, kt = `${t[0]}.${t[1]}`;
+  if (S.edges.some(e => e.from[0] === f[0] && e.from[1] === f[1] && e.to[0] === t[0] && e.to[1] === t[1])) return null;
+  if (!MULTI_OUT[kf] && S.edges.some(e => e.from[0] === f[0] && e.from[1] === f[1])) return null;
+  if (!MULTI_IN[kt] && S.edges.some(e => e.to[0] === t[0] && e.to[1] === t[1])) return null;
+  return k;
+}
+function clickPort(id, pn) {
+  if (!armed) { armed = [id, pn]; render(); return; }
+  if (armed[0] === id && armed[1] === pn) { armed = null; render(); return; }
+  const k = canLink(armed, [id, pn]);
+  if (k) { S.edges.push({ from: k[0], to: k[1], kind: portDef(k[0][0], k[0][1])[2] }); armed = null; sel = { edge: S.edges.length - 1 }; save(); }
+  else { flash(`Those two ports can't be joined. ${portDef(armed[0], armed[1])[2] !== portDef(id, pn)[2] ? 'Water lines and signal lines are different.' : 'Check the flow direction, or the port already has a line.'}`); armed = [id, pn]; }
+  render();
+}
+function flash(t) { $('msg').innerHTML = `<li class="w">${esc(t)}</li>`; }
+
+// ---------- canvas events ----------
+const svg = $('cv');
+function svgPt(ev) { const r = svg.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * 1000, (ev.clientY - r.top) / r.height * 560]; }
+let drag = null;
+svg.addEventListener('pointerdown', ev => {
+  if (running) return;
+  const port = ev.target.closest('[data-port]');
+  if (port) { const [id, pn] = port.dataset.port.split('.'); clickPort(id, pn); return; }
+  const g = ev.target.closest('[data-item]');
+  if (g) { const id = g.dataset.item, [px, py] = svgPt(ev); drag = { id, dx: S.items[id].x - px, dy: S.items[id].y - py, moved: false }; try { svg.setPointerCapture(ev.pointerId); } catch (e) {} sel = { item: id }; render(); return; }
+  const e = ev.target.closest('[data-edge]');
+  if (e) { sel = { edge: +e.dataset.edge }; render(); return; }
+  sel = null; armed = null; render();
+});
+svg.addEventListener('pointermove', ev => {
+  if (!drag) return;
+  const [px, py] = svgPt(ev), it = S.items[drag.id];
+  it.x = Math.max(40, Math.min(720, Math.round((px + drag.dx) / 10) * 10)); it.y = Math.max(50, Math.min(520, Math.round((py + drag.dy) / 10) * 10));
+  drag.moved = true; render();
+});
+svg.addEventListener('pointerup', () => { if (drag && drag.moved) save(); drag = null; });
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') { armed = null; render(); }
+  if ((ev.key === 'Delete' || ev.key === 'Backspace') && !running && sel && !/INPUT|SELECT/.test(document.activeElement.tagName)) { ev.preventDefault(); deleteSel(); }
+});
+function deleteSel() {
+  if (sel.edge != null) S.edges.splice(sel.edge, 1);
+  else if (sel.item) { const id = sel.item; delete S.items[id]; S.edges = S.edges.filter(e => e.from[0] !== id && e.to[0] !== id); }
+  sel = null; save(); renderPalette(); render();
+}
+$('palette').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-add]'); if (!b || running) return;
+  const t = b.dataset.add;
+  S.items[t] = { x: defPos[t][0], y: defPos[t][1], cfg: defCfg[t]() };
+  sel = { item: t }; save(); renderPalette(); render();
+});
+$('insp').addEventListener('click', ev => {
+  if (ev.target.id === 'delItem' || ev.target.id === 'delEdge') deleteSel();
+});
+$('insp').addEventListener('change', ev => {
+  const t = ev.target, it = sel && sel.item && S.items[sel.item]; if (!it) return;
+  const c = it.cfg;
+  if (t.name === 'pump') { const p = PUMPS[+t.value]; c.Q = p.Q; c.H = p.H; }
+  if (t.id === 'minflow') c.minflow = t.checked;
+  if (t.name === 'kv') c.kv = +t.value;
+  if (t.name === 'fail') c.fail = t.value;
+  if (t.id === 'sp') c.sp = +t.value;
+  if (t.name === 'tuning') { c.tuning = t.value; const tu = TUNINGS.find(x => x.id === t.value); c.kc = tu.kc; c.ti = tu.ti; }
+  if (t.id === 'kc') c.kc = +t.value;
+  if (t.id === 'ti') c.ti = +t.value;
+  if (t.name === 'action') c.action = t.value;
+  if (t.id === 'lah') c.lah = t.value === '' ? null : +t.value;
+  if (t.id === 'lshhset') c.set = +t.value;
+  if (t.id === 'psvset') c.set = +t.value;
+  if (t.name === 'orif') c.orifice = t.value;
+  save(); render();
+});
+
+// ---------- run ----------
+let refTotal = {};
+function refFor(m) { if (!refTotal[m]) refTotal[m] = lifecycle(runToEnd(createSim(referenceDesign(m), m))).total; return refTotal[m]; }
+function liveState(sim) {
+  const st = sim.st, d = sim.design;
+  return { run: true, L: st.level, dem: st.demand, Qm: st.Qm, relief: st.Qr > 0.05, sym: {
+    pump: { run: st.Qp > 0.2 && !st.tripped, vfd: d.topo.licTarget === 'pump', trip: st.tripped },
+    cv: { x: st.x }, lic: { lah: st.lahOn }, lshh: { trip: st.tripped }, psv: { relief: st.Qr > 0.05 } } };
+}
+function setRunUI(on) {
+  $('runBtn').disabled = on; $('pauseBtn').disabled = !on; $('skipBtn').disabled = !on; $('resetBtn').disabled = !on;
+  renderPalette();
+}
+$('runBtn').addEventListener('click', () => {
+  const d = design(), v = validate(d);
+  $('msg').innerHTML = [...v.errs.map(e => `<li class="e">${fmtText(e)}</li>`), ...v.warns.map(w => `<li class="w">${fmtText(w)}</li>`)].join('');
+  if (v.errs.length) return;
+  sel = null; armed = null;
+  running = createSim(d, mode); paused = false; lastRes = null;
+  $('log').innerHTML = ''; logN = 0;
+  setRunUI(true); $('pauseBtn').textContent = 'Pause';
+  last = performance.now(); requestAnimationFrame(tick);
+});
+$('pauseBtn').addEventListener('click', () => { paused = !paused; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; if (!paused) { last = performance.now(); requestAnimationFrame(tick); } });
+$('skipBtn').addEventListener('click', () => { if (!running) return; runToEnd(running); finish(); });
+$('resetBtn').addEventListener('click', () => { running = null; setRunUI(false); $('read').innerHTML = ''; render(); });
+let last = 0, logN = 0;
+function tick(now) {
+  if (!running || paused || running.st.done) return;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const n = Math.round(dt * +$('speed').value);
+  for (let i = 0; i < n && !running.st.done; i++) running.step(1);
+  draw();
+  if (running.st.done) finish(); else requestAnimationFrame(tick);
+}
+function draw() {
+  const st = running.st;
+  render(liveState(running));
+  const mm = Math.floor(st.t / 60), ss = Math.floor(st.t % 60);
+  $('read').innerHTML = `<span>Time <b>${mm}:${String(ss).padStart(2, '0')}</b></span><span>Level <b>${U.L(st.level)}</b></span><span>Feed <b>${U.Q(st.Qm)}</b></span><span>Discharge <b>${U.P(st.Pd)}</b></span><span>Power <b>${U.W(st.kw)}</b></span>`;
+  const ev = st.events;
+  for (; logN < ev.length; logN++) { const e = ev[logN]; const li = document.createElement('li'); li.className = 'k-' + e.kind; li.innerHTML = `<time>${Math.floor(e.t / 60)}:${String(Math.floor(e.t % 60)).padStart(2, '0')}</time>${fmtText(e.text)}`; $('log').prepend(li); }
+  drawTrend(st.hist);
+}
+function finish() {
+  draw();
+  const r = score(running, refFor(running.mode));
+  lastRes = r; $('pauseBtn').disabled = true; $('skipBtn').disabled = true;
+  showResults(r, running);
+}
+
+function drawTrend(h) {
+  const c = $('trend'), w = c.clientWidth, ht = c.clientHeight, dpr = devicePixelRatio || 1;
+  if (c.width !== w * dpr) { c.width = w * dpr; c.height = ht * dpr; }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, ht);
+  const probe = document.createElement('i'); document.body.appendChild(probe); const cache = {}; const col = n => cache[n] || (probe.style.color = `var(${n})`, cache[n] = getComputedStyle(probe).color);
+  const tmax = Math.max(3600, h.length ? h[h.length - 1].t : 0), L = 44, R = w - 12;
+  const X = t => L + t / tmax * (R - L);
+  const pane = (y0, y1, vmax, series, label, fmt, band) => {
+    g.strokeStyle = col('--edge'); g.lineWidth = 1; g.fillStyle = col('--mute'); g.font = '11.5px "IBM Plex Sans", sans-serif';
+    const Y = v => y1 - v / vmax * (y1 - y0);
+    if (band) { g.fillStyle = col('--sel'); g.fillRect(L, Y(band[1]), R - L, Y(band[0]) - Y(band[1])); g.fillStyle = col('--mute'); }
+    for (let i = 0; i <= 2; i++) { const v = vmax * i / 2, y = Y(v); g.beginPath(); g.moveTo(L, y); g.lineTo(R, y); g.stroke(); g.fillText(fmt(v), 2, y + 4); }
+    g.fillText(label, L + 4, y0 + 11);
+    for (const [key, color, dash] of series) {
+      g.strokeStyle = col(color); g.lineWidth = 2; g.setLineDash(dash || []); g.beginPath();
+      h.forEach((p, i) => { const x = X(p.t), y = Y(Math.min(vmax, p[key])); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.stroke(); g.setLineDash([]);
+    }
+  };
+  const mid = ht / 2;
+  pane(6, mid - 12, 3.6, [['L', '--water']], 'Tank level (band = spec)', v => units === 'si' ? v.toFixed(1) : (v * 3.28).toFixed(0), [2.85, 3.15]);
+  pane(mid + 4, ht - 18, 80, [['Qm', '--water'], ['dem', '--warn', [5, 4]]], 'Feed flow (solid) and demand (dashed)', v => units === 'si' ? v.toFixed(0) : (v * 4.4).toFixed(0));
+  probe.remove();
+  g.fillStyle = col('--mute');
+  for (let t = 0; t <= tmax; t += 1200) g.fillText(`${t / 60} min`, X(t) - 14, ht - 3);
+}
+const ro = new ResizeObserver(() => { if (running) drawTrend(running.st.hist); else drawTrend([]); }); ro.observe($('trend'));
+
+// ---------- results ----------
+function showResults(r, sim) {
+  const stars = '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars);
+  const lc = r.lc, items = costItems(sim.design);
+  const bar = (n, v) => `<div class="sc">${n}<b>${v}</b><div class="m"><i style="width:${v}%"></i></div></div>`;
+  $('res').innerHTML = `
+    <div class="total"><span class="big">${r.total}</span><span class="stars" aria-label="${r.stars} of 3 stars">${stars}</span><span class="${r.pass ? 'pass' : 'fail'}">${r.pass ? 'Level passed' : 'Level failed'}</span></div>
+    ${r.fails.length ? `<p class="fail">${r.fails.map(fmtText).join(' ')}</p>` : ''}
+    <div class="scores">${bar('Safety (40%)', r.S)}${bar('Performance (35%)', r.P)}${bar('Cost (25%)', r.C)}</div>
+    <h3>What happened</h3><ul>${r.findings.map(f => `<li class="f-${f.k}">${fmtText(f.t)}${f.n ? ` <span class="muted">(${f.n})</span>` : ''}</li>`).join('')}</ul>
+    <h3>Lifetime cost: ${money(lc.total)}</h3>
+    <table><tr><td>Installed capital</td><td class="n">${money(lc.capex)}</td></tr><tr><td>Electricity, ${fmtText('⟨W:' + lc.avgKW.toFixed(2) + '⟩')} average, 10 years discounted</td><td class="n">${money(lc.opexPV)}</td></tr><tr><td class="muted">Reference design lifetime cost</td><td class="n muted">${money(refFor(sim.mode))}</td></tr></table>
+    <details><summary class="muted" style="cursor:pointer;margin-top:8px">Capital breakdown</summary><table>${items.map(x => `<tr><td>${fmtText(x.name)}</td><td class="n">${money(x.c)}</td></tr>`).join('')}</table></details>
+    <h3>How an engineer would do it</h3>
+    <p>Pick the pump from the system curve. The tank inlet is ${fmtText('⟨L:3.6⟩')} up and the 80 mm line loses several metres more at full flow, so a ${fmtText('⟨Q:45⟩')} pump at ${fmtText('⟨H:15⟩')} covers the ${fmtText('⟨Q:34⟩')} peak with margin to fill quickly. A ${fmtText('⟨H:35⟩')} pump wastes power and its shutoff pressure exceeds the line rating, which then forces a relief valve. Too small a pump runs off the end of its curve and cavitates.</p>
+    <p>Put a Kv 60 control valve on the pump discharge, never the suction, and make it fail closed so a lost signal can't overfill the tank. Use PI control: proportional-only control leaves an offset, and very high gain just wears the valve. Add a high level alarm so the operator can act first.${sim.mode === 'pro' ? ' Then add an independent high-high trip that stops the pump, because the alarm and the controller share one transmitter, and one failure defeats both. Minimum flow recirculation protects the pump when users shut off and the valve closes. A variable speed drive in place of the valve is a good alternative that saves power.' : ''}</p>
+    <p class="muted">Open tanks use a vent and an overflow, not a relief valve. A PSV belongs where a pump or other source can push pressure above a line’s rating.</p>
+    <div class="acts"><button class="primary" id="again">Back to design</button><button id="loadRef">Load the reference design</button><button id="closeRes">Close and view trends</button></div>`;
+  $('resDlg').showModal();
+}
+$('res').addEventListener('click', ev => {
+  if (ev.target.id === 'again') { $('resDlg').close(); running = null; setRunUI(false); $('read').innerHTML = ''; render(); }
+  if (ev.target.id === 'closeRes') $('resDlg').close();
+  if (ev.target.id === 'loadRef') { $('resDlg').close(); running = null; setRunUI(false); loadRef(); }
+});
+function loadRef() {
+  const pro = mode === 'pro';
+  S = { items: {
+    pump: { x: 270, y: 432, cfg: { Q: 45, H: 15, minflow: pro } },
+    cv: { x: 520, y: 300, cfg: { kv: 60, fail: 'FC' } },
+    lic: { x: 600, y: 200, cfg: { sp: 3.0, tuning: 'medium', kc: 8, ti: 2, action: 'reverse', lah: 3.3 } },
+  }, edges: [
+    { from: ['sump', 'out'], to: ['pump', 'in'], kind: 'p' }, { from: ['pump', 'out'], to: ['cv', 'in'], kind: 'p' }, { from: ['cv', 'out'], to: ['tank', 'in'], kind: 'p' },
+    { from: ['tank', 'lt'], to: ['lic', 'pv'], kind: 's' }, { from: ['lic', 'op'], to: ['cv', 'sig'], kind: 's' } ] };
+  if (pro) { S.items.lshh = { x: 640, y: 420, cfg: { set: 3.42 } }; S.edges.push({ from: ['tank', 'lt'], to: ['lshh', 'pv'], kind: 's' }, { from: ['lshh', 'trip'], to: ['pump', 'sig'], kind: 's' }); }
+  sel = null; save(); renderPalette(); render(); $('read').innerHTML = ''; $('msg').innerHTML = '<li>Reference design loaded. Run it to compare.</li>';
+}
+
+// ---------- header ----------
+function setMode(m) { mode = m; try { localStorage.setItem('pp-mode', m); } catch (e) {} $('mStudent').setAttribute('aria-pressed', m === 'student'); $('mPro').setAttribute('aria-pressed', m === 'pro'); $('proNote').textContent = m === 'pro' ? 'Pro mode: no hints, free PI tuning and controller action, manual relief valve sizing, and an instrument fault during the run.' : 'Student mode: hints are on, tuning comes as presets, and the relief valve can size itself.'; if (!running) render(); }
+function setUnits(u) { units = u; try { localStorage.setItem('pp-units', u); } catch (e) {} $('uSI').setAttribute('aria-pressed', u === 'si'); $('uUS').setAttribute('aria-pressed', u === 'us'); document.querySelectorAll('[data-u]').forEach(el => { const [k, v] = el.dataset.u.split(':'); el.textContent = U[k](+v); }); if (running) draw(); else render(); }
+$('mStudent').addEventListener('click', () => !running && setMode('student'));
+$('mPro').addEventListener('click', () => !running && setMode('pro'));
+$('uSI').addEventListener('click', () => setUnits('si'));
+$('uUS').addEventListener('click', () => setUnits('us'));
+$('briefBtn').addEventListener('click', () => $('briefDlg').showModal());
+$('briefGo').addEventListener('click', () => $('briefDlg').close());
+
+setUnits(units); setMode(mode); renderPalette(); render(); drawTrend([]);
+let seen = false; try { seen = localStorage.getItem('pp-seen') === '1'; localStorage.setItem('pp-seen', '1'); } catch (e) {}
+if (!seen) $('briefDlg').showModal();
+}
+</script>
+</body>
+</html>
