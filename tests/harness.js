@@ -1,0 +1,10 @@
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const ctx = { console, Math, Object, JSON, Number, String, Array, Infinity, isFinite, module: undefined };
+ctx.globalThis = ctx;
+vm.createContext(ctx);
+const src = f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
+vm.runInContext(src('core.js').replace(/if \(typeof module[\s\S]*$/, ''), ctx);
+vm.runInContext("var tok = (k, v) => `⟨${k}:${v}⟩`; var mode='student';", ctx);
+for (const f of process.argv.slice(2)) vm.runInContext(src(f), ctx);
+ctx.LEVELS = vm.runInContext('LEVELS', ctx);
+module.exports = ctx;
