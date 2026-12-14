@@ -54,7 +54,15 @@ svg text{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;fill:v
 .edge.sel .pl,.edge.sel .sl{stroke:var(--water)}
 .port{fill:var(--paper);stroke:var(--water);stroke-width:2;cursor:crosshair}
 .port.sig{stroke:var(--warn)}
-.port.armed{fill:var(--water)}
+.port.outp{fill:var(--water)}.port.sig.outp{fill:var(--warn)}
+.plbl{font-size:11px;fill:var(--water);font-weight:600;pointer-events:none}.plbl.sig{fill:var(--warn)}
+.port.armed{fill:var(--ink);stroke:var(--ink)}
+.conn{display:grid;grid-template-columns:78px 1fr;gap:6px;align-items:start;padding:6px 0;border-bottom:1px solid var(--edge);font-size:13.5px}
+.cname{font-weight:600;display:flex;align-items:center;gap:6px;padding-top:6px}
+.dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--water);display:inline-block}.dot.sig{border-color:var(--warn)}
+.cbtn{min-height:34px;padding:4px 10px;margin:2px 4px 2px 0;font-size:13.5px;border-style:dashed}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--sel);border-radius:6px;padding:3px 4px 3px 8px;margin:2px 4px 2px 0}
+.chip .x{min-height:28px;padding:0 8px;border:0;background:transparent;font-size:16px}
 .port.hot{fill:var(--waterf)}
 .item{cursor:grab}.item.sel .sym{stroke:var(--water);stroke-width:3}
 .tag{font-size:13px;font-weight:600}
@@ -329,6 +337,9 @@ function fixedArt(live) {
   <path d="M758 330H770" class="pl"/>
   `;
 }
+const SHORT = { in: 'in', out: 'out', sig: 'signal', pv: 'level in', op: 'output', trip: 'trip out', lt: 'level tap', ret: 'return' };
+function portCenter(id) { return FIXED[id] ? null : [S.items[id].x, S.items[id].y]; }
+const FIXED_LBL = { 'sump.out': [8, -10, 'start'], 'sump.ret': [10, -6, 'start'], 'tank.in': [-12, -6, 'end'], 'tank.lt': [-10, -10, 'end'] };
 function portsSvg() {
   const out = [];
   const all = [...Object.keys(FIXED).map(id => [id, FIXED[id].ports]), ...Object.keys(S.items).map(id => [id, LIB[id].ports])];
@@ -336,9 +347,26 @@ function portsSvg() {
     const [x, y] = portPos(id, pn), d = ports[pn];
     const isArmed = armed && armed[0] === id && armed[1] === pn;
     const hot = armed && !isArmed && canLink(armed, [id, pn]);
-    out.push(`<circle class="port ${d[2] === 's' ? 'sig' : ''} ${isArmed ? 'armed' : ''} ${hot ? 'hot' : ''}" data-port="${id}.${pn}" cx="${x}" cy="${y}" r="${hot ? 8 : 6}"><title>${esc(portLabel(id, pn))}</title></circle>`);
+    const dim = armed && !isArmed && !hot;
+    let lx, ly, anchor;
+    const f = FIXED_LBL[`${id}.${pn}`];
+    if (f) { lx = x + f[0]; ly = y + f[1]; anchor = f[2]; }
+    else { const [cx, cy] = portCenter(id), dx = x - cx, dy = y - cy, n = Math.hypot(dx, dy) || 1; lx = x + dx / n * 12; ly = y + dy / n * 12 + 4; anchor = Math.abs(dx) < 4 ? 'middle' : dx > 0 ? 'start' : 'end'; if (Math.abs(dx) < 4) { lx += 12; anchor = 'start'; ly = y + 4; } }
+    out.push(`<g style="${dim ? 'opacity:.25' : ''}"><circle class="port ${d[2] === 's' ? 'sig' : ''} ${d[3] === 'out' ? 'outp' : ''} ${isArmed ? 'armed' : ''} ${hot ? 'hot' : ''}" data-port="${id}.${pn}" cx="${x}" cy="${y}" r="${hot ? 9 : 7}"><title>${esc(portLabel(id, pn))}</title></circle><text class="plbl ${d[2] === 's' ? 'sig' : ''}" x="${lx}" y="${ly}" text-anchor="${anchor}">${SHORT[pn]}</text></g>`);
   }
   return out.join('');
+}
+function connPanel(id) {
+  const ports = (FIXED[id] || LIB[id]).ports, rows = [];
+  const targets = [...Object.keys(FIXED).flatMap(t => Object.keys(FIXED[t].ports).map(p => [t, p])), ...Object.keys(S.items).flatMap(t => Object.keys(LIB[t].ports).map(p => [t, p]))];
+  for (const pn in ports) {
+    const have = S.edges.map((e, i) => [e, i]).filter(([e]) => (e.from[0] === id && e.from[1] === pn) || (e.to[0] === id && e.to[1] === pn));
+    const opts = targets.filter(t => t[0] !== id && canLink([id, pn], t));
+    const linked = have.map(([e, i]) => { const o = e.from[0] === id ? e.to : e.from; return `<span class="chip">${esc(portLabel(o[0], o[1]))} <button class="x" data-unlink="${i}" aria-label="Remove line">\u00d7</button></span>`; }).join('');
+    const btns = opts.map(t => `<button class="cbtn" data-link="${id}.${pn}>${t[0]}.${t[1]}">+ ${esc(portLabel(t[0], t[1]))}</button>`).join('');
+    rows.push(`<div class="conn"><div class="cname"><i class="dot ${ports[pn][2] === 's' ? 'sig' : ''}"></i>${SHORT[pn]}</div><div>${linked}${btns || (linked ? '' : '<span class="muted">Place more items to connect this</span>')}</div></div>`);
+  }
+  return `<label>Connections</label>${rows.join('')}`;
 }
 function portLabel(id, pn) {
   const n = { in: 'inlet', out: 'outlet', sig: 'signal input', pv: 'measurement input', op: 'controller output', trip: 'trip output', lt: 'level tap', ret: 'return' }[pn] || pn;
@@ -356,7 +384,7 @@ function render(live) {
   }).join('');
   const items = Object.keys(S.items).map(id => `<g class="item ${sel && sel.item === id ? 'sel' : ''}" data-item="${id}">${sym(id, S.items[id], live && live.sym[id])}</g>`).join('');
   $('cv').innerHTML = fixedArt(live) + edges + items + (live ? '' : portsSvg());
-  $('tip').textContent = live ? '' : armed ? `Now click a matching port to connect ${portLabel(armed[0], armed[1])}. Press Esc to cancel.` : 'Click a palette item to place it. Drag items to move them. Click one port, then another, to draw a line. Blue ports carry water, orange ports carry signals.';
+  $('tip').textContent = live ? '' : armed ? `${portLabel(armed[0], armed[1])} selected. The ports it can join are enlarged; click one. Press Esc to cancel.` : 'Place items from the palette and drag them into position. To connect, click a port then a highlighted port, or select an item and use the + buttons in the inspector. Blue = water lines, orange = signals. Filled dots are outlets, hollow dots are inlets.';
   if (!live) { renderHints(t); renderInsp(); }
 }
 
@@ -410,9 +438,10 @@ function renderInsp() {
       <label>Orifice</label><div class="opts">${mode === 'student' ? opt('orif', 'auto', c.orifice, 'Auto-size for this pump', autoOrifice(pp, c.set)) : ''}${ORIFICES.map(o => opt('orif', o.l, c.orifice, `${o.l}: ${U.A(o.a)}`, U.Q(0.62 * o.a * 1e-4 * Math.sqrt(2 * c.set * 1.1e5 / 998) * 3600))).join('')}</div>
       <p class="muted">Flow shown is capacity at 110% of set pressure.${mode === 'pro' ? ' The pump would push ' + U.Q(Math.sqrt(Math.max(0, (1.2 * pp.H - c.set * 1.1e5 / 9790) / (0.2 * pp.H / pp.Q / pp.Q)))) + ' at that pressure.' : ''}</p>`;
     }
+    h += connPanel(type);
     h += `<p><button id="delItem">Remove ${LIB[type].tag}</button></p>`;
   } else {
-    h = `<h2>Inspector</h2><p class="muted">Select an item on the drawing to size and configure it.</p>`;
+    h = `<h2>Inspector</h2><p class="muted">Select an item on the drawing to size it and connect it. Each item lists its connection points with buttons for everything it can join.</p>`;
   }
   h += `<div class="cost"><span>Installed capital</span><b>${money(capex)}</b></div><details><summary class="muted" style="font-size:13.5px;cursor:pointer">Cost breakdown</summary><table>${items.map(x => `<tr><td>${fmtText(x.name)}</td><td class="n">${money(x.c)}</td></tr>`).join('') || '<tr><td class="muted">Nothing placed yet</td></tr>'}</table></details>`;
   $('insp').innerHTML = h;
@@ -503,6 +532,10 @@ $('palette').addEventListener('click', ev => {
 });
 $('insp').addEventListener('click', ev => {
   if (ev.target.id === 'delItem' || ev.target.id === 'delEdge') deleteSel();
+  const lb = ev.target.closest('[data-link]');
+  if (lb && !running) { const [a, b] = lb.dataset.link.split('>').map(x => x.split('.')); const k = canLink(a, b); if (k) { S.edges.push({ from: k[0], to: k[1], kind: portDef(k[0][0], k[0][1])[2] }); save(); render(); } }
+  const ub = ev.target.closest('[data-unlink]');
+  if (ub && !running) { S.edges.splice(+ub.dataset.unlink, 1); save(); render(); }
 });
 $('insp').addEventListener('change', ev => {
   const t = ev.target, it = sel && sel.item && S.items[sel.item]; if (!it) return;
